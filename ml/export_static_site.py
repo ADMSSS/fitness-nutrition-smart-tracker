@@ -166,8 +166,8 @@ def _build_docs_html(docs_dir: Path) -> None:
         raise RuntimeError("Script tag anchor not found in templates/index.html")
     html = html.replace(target, replacement)
     # Clarify persistence label in sidebar sub-caption for public GitHub Pages mode
-    caption_target = '<span id="sidebar-storage-caption" class="block text-xs text-[#D6EBE4] font-normal">Database SQLite</span>'
-    caption_replacement = '<span id="sidebar-storage-caption" class="block text-xs text-[#D6EBE4] font-normal">Penyimpanan Browser</span>'
+    caption_target = '<span id="sidebar-storage-caption" class="block text-xs text-muted-rail font-normal mt-0.5">Database SQLite</span>'
+    caption_replacement = '<span id="sidebar-storage-caption" class="block text-xs text-muted-rail font-normal mt-0.5">Penyimpanan Browser</span>'
     if caption_target not in html:
         raise RuntimeError("Sidebar storage caption anchor not found in templates/index.html")
     html = html.replace(caption_target, caption_replacement)

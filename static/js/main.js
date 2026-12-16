@@ -7,22 +7,27 @@
     calories: {
       title: 'Prediksi Kalori Terbakar',
       subtitle: 'Hitung perkiraan kalori latihan dari 7 parameter fisik dengan Multiple Linear Regression.',
+      pipeline: 'StandardScaler · LinearRegression',
     },
     knn: {
       title: 'Pencari Menu & Nutrisi',
       subtitle: 'Klasifikasi kategori diet (KNeighborsClassifier) dan pencarian 5 menu terdekat berdasarkan jarak Euclidean.',
+      pipeline: 'MinMaxScaler · KNN (Euclidean)',
     },
     'naive-bayes': {
       title: 'Klasifikasi Resep',
       subtitle: 'Prediksi kategori diet dan probabilitas tiap kelas dari teks nama masakan serta daftar bahan.',
+      pipeline: 'TF-IDF 3.000 · Naive Bayes',
     },
     history: {
       title: 'Riwayat Aktivitas',
       subtitle: 'Daftar prediksi dari ketiga algoritma, lengkap dengan filter per modul dan tombol hapus.',
+      pipeline: 'Riwayat · SQLite / Browser',
     },
     evaluation: {
       title: 'Evaluasi Model',
       subtitle: 'Perbandingan 3 skenario split (80:20, 70:30, 60:40), tuning nilai K, dan grafik evaluasi.',
+      pipeline: 'Split 80:20 · 70:30 · 60:40',
     },
   };
 
@@ -103,27 +108,27 @@
 
   function categoryBadgeClass(category) {
     const map = {
-      'High-Protein': 'bg-spruce-50 text-spruce-700 border-spruce-600/35',
-      'Low-Carb': 'bg-sky-50 text-sky-900 border-sky-700/30',
-      'High-Calorie': 'bg-terracotta-50 text-terracotta-700 border-terracotta-600/35',
-      Balanced: 'bg-slate-100 text-slate-800 border-slate-300',
+      'High-Protein': 'bg-positive-50 text-positive-700 border-positive-700/25',
+      'Low-Carb': 'bg-harbour-50 text-harbour-700 border-harbour-700/25',
+      'High-Calorie': 'bg-negative-50 text-negative-700 border-negative-700/25',
+      Balanced: 'bg-linen text-ink border-hairline',
     };
-    return map[category] || 'bg-slate-100 text-slate-800 border-slate-300';
+    return map[category] || 'bg-linen text-ink border-hairline';
   }
 
   function moduleBadgeClass(moduleName) {
     const map = {
-      'Linear Regression': 'bg-terracotta-50 text-terracotta-700 border-terracotta-600/30',
-      KNN: 'bg-spruce-50 text-spruce-700 border-spruce-600/30',
-      'Naive Bayes': 'bg-slate-100 text-slate-800 border-slate-300',
+      'Linear Regression': 'bg-negative-50 text-negative-700 border-negative-700/25',
+      KNN: 'bg-harbour-50 text-harbour-700 border-harbour-700/25',
+      'Naive Bayes': 'bg-linen text-ink border-hairline',
     };
-    return map[moduleName] || 'bg-slate-100 text-slate-800 border-slate-300';
+    return map[moduleName] || 'bg-linen text-ink border-hairline';
   }
 
   function renderLoadingBox(message) {
     return `
-      <div class="rounded-md border border-line bg-canvas p-4 text-sm text-slate-700 flex items-center gap-3">
-        <span class="inline-block w-4 h-4 rounded-full border-2 border-spruce-700 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+      <div class="app-inset p-4 text-sm text-ink flex items-center gap-3">
+        <span class="inline-block w-4 h-4 rounded-full border-2 border-harbour-700 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
         <span>${escapeHtml(message)}</span>
       </div>
     `;
@@ -131,10 +136,10 @@
 
   function renderErrorBox(title, detail, hint = '') {
     return `
-      <div class="rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-900 space-y-1.5" role="alert">
-        <p class="font-bold">${escapeHtml(title)}</p>
+      <div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900 space-y-1.5" role="alert">
+        <p class="font-medium">${escapeHtml(title)}</p>
         <p class="text-red-900">${escapeHtml(detail)}</p>
-        ${hint ? `<p class="text-xs font-mono bg-white border border-red-200 rounded px-2.5 py-1.5 text-red-900 mt-2">${escapeHtml(hint)}</p>` : ''}
+        ${hint ? `<p class="text-xs font-mono bg-card border border-red-200 rounded-lg px-2.5 py-1.5 text-red-900 mt-2">${escapeHtml(hint)}</p>` : ''}
       </div>
     `;
   }
@@ -186,17 +191,22 @@
     if (!errors || errors.length === 0) {
       el.classList.add('hidden');
       el.innerHTML = '';
+      delete el.dataset.errSig;
       return;
     }
+    const sig = errors.map((e) => `${e.id}:${e.message}`).join('|');
+    if (!focus && el.dataset.errSig === sig) return;
+    el.dataset.errSig = sig;
+
     const items = errors
       .map(
         (err) =>
-          `<li><a href="#${escapeHtml(err.id)}" data-focus-field="${escapeHtml(err.id)}" class="underline underline-offset-2 hover:text-red-950">${escapeHtml(err.message)}</a></li>`
+          `<li><a href="#${escapeHtml(err.id)}" data-focus-field="${escapeHtml(err.id)}" class="m-link text-red-900 hover:text-red-950">${escapeHtml(err.message)}</a></li>`
       )
       .join('');
-    el.className = 'mt-4 rounded-md border border-red-300 bg-red-50 p-4 text-xs text-red-900 space-y-1.5';
+    el.className = 'mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-[13px] text-red-900 space-y-1.5';
     el.innerHTML = `
-      <p class="font-bold text-sm">Periksa kembali input berikut (${errors.length} kolom):</p>
+      <p class="font-medium text-sm">Periksa kembali input berikut (${errors.length} kolom):</p>
       <ul class="list-disc list-inside space-y-1">${items}</ul>
     `;
     if (focus) el.focus();
@@ -306,12 +316,93 @@
     }
   }
 
+  // ---- Sliding Tab Indicator (taste-skill FLIP motion) ----
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const tabIndicatorRects = new WeakMap();
+
+  function syncTabIndicator(groupEl, activeBtn, { animate = true } = {}) {
+    if (!groupEl || !activeBtn) return;
+    const ind = groupEl.querySelector('.m-tab-ind');
+    if (!ind) return;
+
+    const groupRect = groupEl.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    if (btnRect.width === 0 || btnRect.height === 0) return;
+
+    const next = {
+      x: btnRect.left - groupRect.left - groupEl.clientLeft,
+      y: btnRect.top - groupRect.top - groupEl.clientTop,
+      w: btnRect.width,
+      h: btnRect.height,
+    };
+
+    const prev = tabIndicatorRects.get(groupEl);
+    if (
+      !animate &&
+      prev &&
+      Math.abs(prev.x - next.x) < 0.5 &&
+      Math.abs(prev.y - next.y) < 0.5 &&
+      Math.abs(prev.w - next.w) < 0.5 &&
+      Math.abs(prev.h - next.h) < 0.5
+    ) {
+      return;
+    }
+
+    tabIndicatorRects.set(groupEl, next);
+    groupEl.classList.add('m-has-ind');
+
+    const sameRow = prev ? Math.abs(prev.y - next.y) <= 4 : false;
+    const shouldAnimate = animate && prev && sameRow && !reducedMotionQuery.matches;
+    ind.style.setProperty('--w', `${next.w}px`);
+    ind.style.setProperty('--h', `${next.h}px`);
+
+    if (!shouldAnimate) {
+      ind.classList.add('is-jump');
+      ind.style.setProperty('--x', `${next.x}px`);
+      ind.style.setProperty('--y', `${next.y}px`);
+      ind.style.setProperty('--sx', '1');
+      ind.style.setProperty('--sy', '1');
+      void ind.offsetWidth;
+      ind.classList.remove('is-jump');
+      return;
+    }
+
+    ind.classList.add('is-jump');
+    ind.style.setProperty('--x', `${prev.x}px`);
+    ind.style.setProperty('--y', `${prev.y}px`);
+    ind.style.setProperty('--sx', String(prev.w / next.w));
+    ind.style.setProperty('--sy', String(prev.h / next.h));
+    void ind.offsetWidth;
+    ind.classList.remove('is-jump');
+    ind.style.setProperty('--x', `${next.x}px`);
+    ind.style.setProperty('--y', `${next.y}px`);
+    ind.style.setProperty('--sx', '1');
+    ind.style.setProperty('--sy', '1');
+  }
+
+  function syncActiveTabIndicators() {
+    const historyGroup = document.getElementById('history-filter-group');
+    const activeFilterBtn = historyGroup?.querySelector('.filter-btn[aria-pressed="true"]');
+    if (historyGroup && activeFilterBtn) syncTabIndicator(historyGroup, activeFilterBtn, { animate: false });
+
+    const evalGroup = document.getElementById('eval-tablist');
+    const activeEvalBtn = evalGroup?.querySelector('.eval-tab[aria-selected="true"]');
+    if (evalGroup && activeEvalBtn) syncTabIndicator(evalGroup, activeEvalBtn, { animate: false });
+  }
+
   function switchMenu(menuKey) {
     if (!MENU_META[menuKey]) return;
     state.activeMenu = menuKey;
 
     document.querySelectorAll('[data-panel]').forEach((panel) => {
-      panel.classList.toggle('hidden', panel.dataset.panel !== menuKey);
+      const isTarget = panel.dataset.panel === menuKey;
+      panel.classList.toggle('hidden', !isTarget);
+      if (isTarget) {
+        panel.classList.remove('panel-enter');
+        void panel.offsetWidth;
+        panel.classList.add('panel-enter');
+      }
     });
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       if (btn.dataset.menu === menuKey) {
@@ -323,14 +414,28 @@
 
     document.getElementById('page-title').textContent = MENU_META[menuKey].title;
     document.getElementById('page-subtitle').textContent = MENU_META[menuKey].subtitle;
+    const pipelineTag = document.getElementById('page-pipeline-tag');
+    if (pipelineTag) {
+      pipelineTag.textContent =
+        menuKey === 'history'
+          ? `Riwayat · ${isStaticMode() ? 'Penyimpanan Browser' : 'Database SQLite'}`
+          : MENU_META[menuKey].pipeline;
+    }
+
     const closedFromMobileDrawer = !isDesktopViewport() && !document.getElementById('sidebar-drawer')?.classList.contains('-translate-x-full');
     setDrawerOpen(false);
     if (closedFromMobileDrawer) {
       document.getElementById('main-content')?.focus();
     }
 
-    if (menuKey === 'history') loadHistory();
-    if (menuKey === 'evaluation') loadMetrics();
+    if (menuKey === 'history') {
+      syncActiveTabIndicators();
+      loadHistory();
+    }
+    if (menuKey === 'evaluation') {
+      syncActiveTabIndicators();
+      loadMetrics();
+    }
   }
 
   // ---- Health & Counts ----
@@ -352,6 +457,9 @@
       const node = document.querySelector(sel);
       if (node) node.textContent = String(val);
     });
+    if (state.activeMenu === 'history') {
+      syncActiveTabIndicators();
+    }
   }
 
   async function refreshHealthStatus() {
@@ -371,15 +479,15 @@
         if (!el) return;
         el.textContent = info.ready ? 'Siap' : 'Belum dilatih';
         el.className = info.ready
-          ? 'font-mono text-xs px-1.5 py-0.5 rounded bg-spruce-700 text-white'
-          : 'font-mono text-xs px-1.5 py-0.5 rounded bg-amber-300 text-slate-950';
+          ? 'font-mono text-xs px-2 py-0.5 rounded bg-harbour-50 text-harbour-700 border border-harbour-700/20'
+          : 'font-mono text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300';
       });
       if (warningBanner) warningBanner.classList.toggle('hidden', Boolean(res.models?.all_ready));
       updateHistoryCountsUI(res.history);
     } catch {
       statusList.querySelectorAll('[data-status-key]').forEach((el) => {
         el.textContent = 'Offline';
-        el.className = 'font-mono text-xs px-1.5 py-0.5 rounded bg-red-200 text-red-950';
+        el.className = 'font-mono text-xs px-2 py-0.5 rounded bg-red-100 text-red-900 border border-red-200';
       });
     }
   }
@@ -402,31 +510,31 @@
   function renderCaloriesResult(data, historyId) {
     const intensityStyle =
       data.intensity_category === 'Intensitas Tinggi'
-        ? 'bg-terracotta-50 text-terracotta-700 border-terracotta-600/35'
+        ? 'bg-negative-50 text-negative-700 border-negative-700/25'
         : data.intensity_category === 'Intensitas Sedang'
-          ? 'bg-spruce-50 text-spruce-700 border-spruce-600/35'
-          : 'bg-slate-100 text-slate-800 border-slate-300';
+          ? 'bg-harbour-50 text-harbour-700 border-harbour-700/25'
+          : 'bg-linen text-ink border-hairline';
 
     return `
-      <div class="rounded-md bg-pine-800 text-white p-5">
-        <p class="text-xs font-medium text-[#D6EBE4]">Perkiraan Kalori Terbakar</p>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span class="font-mono text-4xl font-bold tabular-nums">${escapeHtml(formatNumber(data.predicted_calories, 2))}</span>
-          <span class="text-base font-medium text-[#E2ECE8]">kkal</span>
+      <div class="rounded-xl bg-ink text-linen p-6">
+        <p class="text-[13px] font-medium text-muted-inv">Perkiraan Kalori Terbakar</p>
+        <div class="mt-2.5 flex items-baseline gap-2.5">
+          <span class="font-mono text-4xl font-medium tabular-nums">${escapeHtml(formatNumber(data.predicted_calories, 2))}</span>
+          <span class="text-base text-muted-inv">kkal</span>
         </div>
-        <div class="mt-4 pt-3 border-t border-pine-700 flex flex-wrap items-center justify-between gap-2 text-xs text-[#E2ECE8]">
-          <span>Laju: <strong class="font-mono">${escapeHtml(formatNumber(data.calories_per_minute, 2))} kkal/menit</strong></span>
+        <div class="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-inv">
+          <span>Laju: <strong class="font-mono font-medium text-linen">${escapeHtml(formatNumber(data.calories_per_minute, 2))} kkal/menit</strong></span>
           <span>Tercatat di ${escapeHtml(storageLabel())} (#${escapeHtml(historyId)})</span>
         </div>
       </div>
-      <div class="mt-4 rounded-md border border-line bg-canvas p-4 space-y-2">
+      <div class="mt-4 app-inset p-4 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-slate-700">Kategori Intensitas</span>
-          <span class="inline-flex items-center px-2.5 py-1 rounded border text-xs font-semibold ${intensityStyle}">
+          <span class="text-[13px] font-medium text-muted">Kategori Intensitas</span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-medium ${intensityStyle}">
             ${escapeHtml(data.intensity_category)}
           </span>
         </div>
-        <p class="text-xs leading-relaxed text-slate-700">${escapeHtml(data.intensity_description)}</p>
+        <p class="text-[13px] leading-relaxed text-ink">${escapeHtml(data.intensity_description)}</p>
       </div>
     `;
   }
@@ -488,9 +596,9 @@
     const voteChips = (data.probabilities || [])
       .map(
         (item) => `
-          <div class="flex items-center justify-between text-xs py-1.5">
-            <span class="text-slate-700 font-medium">${escapeHtml(item.category)}</span>
-            <span class="font-mono font-semibold text-slate-900 tabular-nums">${escapeHtml(formatNumber(item.percentage, 1))}%</span>
+          <div class="flex items-center justify-between text-[13px] py-2">
+            <span class="text-ink font-medium">${escapeHtml(item.category)}</span>
+            <span class="font-mono font-medium text-ink tabular-nums">${escapeHtml(formatNumber(item.percentage, 1))}%</span>
           </div>
         `
       )
@@ -499,72 +607,72 @@
     const rowsHtml = (data.recommendations || [])
       .map(
         (rec) => `
-          <tr class="border-t border-line hover:bg-canvas/70">
-            <td class="px-4 py-3 font-mono text-xs text-slate-600">#${escapeHtml(rec.rank)}</td>
-            <td class="px-4 py-3">
-              <p class="text-sm font-semibold text-pine-900 capitalize">${escapeHtml(rec.name)}</p>
-              ${rec.ingredients ? `<p class="text-xs text-slate-600 mt-0.5 line-clamp-1">${escapeHtml(rec.ingredients)}</p>` : ''}
+          <tr class="border-t border-hairline hover:bg-linen/70">
+            <td class="px-5 py-3.5 font-mono text-[13px] text-muted">#${escapeHtml(rec.rank)}</td>
+            <td class="px-5 py-3.5">
+              <p class="text-sm font-medium text-ink capitalize">${escapeHtml(rec.name)}</p>
+              ${rec.ingredients ? `<p class="text-xs text-muted mt-0.5 line-clamp-1">${escapeHtml(rec.ingredients)}</p>` : ''}
             </td>
-            <td class="px-4 py-3">
-              <span class="inline-flex px-2 py-0.5 rounded border text-xs font-semibold ${categoryBadgeClass(rec.diet_category)}">
+            <td class="px-5 py-3.5">
+              <span class="inline-flex px-2.5 py-0.5 rounded-md border text-xs font-medium ${categoryBadgeClass(rec.diet_category)}">
                 ${escapeHtml(rec.diet_category)}
               </span>
             </td>
-            <td class="px-3 py-3 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(rec.calories, 1))}</td>
-            <td class="px-3 py-3 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(rec.protein, 1))}%</td>
-            <td class="px-3 py-3 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(rec.carbs, 1))}%</td>
-            <td class="px-3 py-3 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(rec.fat, 1))}%</td>
-            <td class="px-4 py-3 text-right font-mono text-xs font-bold text-spruce-700 tabular-nums">${escapeHtml(formatNumber(rec.euclidean_distance, 4))}</td>
+            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.calories, 1))}</td>
+            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.protein, 1))}%</td>
+            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.carbs, 1))}%</td>
+            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.fat, 1))}%</td>
+            <td class="px-5 py-3.5 text-right font-mono text-[13px] font-medium text-harbour-700 tabular-nums">${escapeHtml(formatNumber(rec.euclidean_distance, 4))}</td>
           </tr>
         `
       )
       .join('');
 
     return `
-      <div class="space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-12 border border-line rounded-lg overflow-hidden bg-surface divide-y lg:divide-y-0 lg:divide-x divide-line">
-          <div class="lg:col-span-5 p-5 flex flex-col justify-between">
+      <div class="space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
+          <div class="lg:col-span-5 bg-card p-6 flex flex-col justify-between">
             <div>
-              <p class="text-xs font-medium text-slate-600">Kategori Diet (KNN, K = ${escapeHtml(data.k_neighbors)})</p>
-              <div class="mt-2.5">
-                <span class="inline-flex items-center px-3 py-1.5 rounded border text-base font-bold ${categoryBadgeClass(data.predicted_category)}">
+              <p class="text-[13px] font-medium text-muted">Kategori Diet (KNN, K = ${escapeHtml(data.k_neighbors)})</p>
+              <div class="mt-3">
+                <span class="inline-flex items-center px-3 py-1.5 rounded-md border text-base font-medium ${categoryBadgeClass(data.predicted_category)}">
                   ${escapeHtml(data.predicted_category)}
                 </span>
               </div>
-              <p class="mt-3 text-xs text-slate-600">
+              <p class="mt-3 text-[13px] text-muted">
                 Klasifikasi dihitung menggunakan jarak Euclidean pada 7 fitur hasil MinMaxScaler.
               </p>
             </div>
-            <p class="mt-4 pt-3 border-t border-line text-xs text-slate-600">
+            <p class="mt-4 pt-3 border-t border-hairline text-xs text-muted">
               Tercatat di ${escapeHtml(storageLabel())} (#${escapeHtml(historyId)})
             </p>
           </div>
-          <div class="lg:col-span-7 p-5">
-            <p class="text-xs font-semibold text-slate-700 mb-2">Proporsi Voting Tetangga Terdekat</p>
-            <div class="divide-y divide-line">${voteChips || '<p class="text-xs text-slate-600">Tidak ada rincian voting.</p>'}</div>
+          <div class="lg:col-span-7 bg-card p-6">
+            <p class="text-[13px] font-medium text-muted mb-2">Proporsi Voting Tetangga Terdekat</p>
+            <div class="divide-y divide-hairline">${voteChips || '<p class="text-xs text-muted">Tidak ada rincian voting.</p>'}</div>
           </div>
         </div>
 
-        <div class="bg-surface border border-line rounded-lg overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-2">
+        <div class="app-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold text-pine-900">5 Rekomendasi Menu Terdekat</h2>
-              <p class="text-xs text-slate-600">Urutan dari jarak Euclidean terkecil terhadap target makronutrisi Anda.</p>
+              <h2 class="display-heading text-base text-ink">5 Rekomendasi Menu Terdekat</h2>
+              <p class="text-[13px] text-muted mt-0.5">Urutan dari jarak Euclidean terkecil terhadap target makronutrisi Anda.</p>
             </div>
-            <span class="font-mono text-xs text-slate-600">NearestNeighbors(n=5)</span>
+            <span class="font-mono text-xs text-muted">NearestNeighbors(n=5)</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-canvas text-xs text-slate-700">
+              <thead class="bg-linen text-[13px] text-muted">
                 <tr>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Rank</th>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Nama Menu</th>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Kategori</th>
-                  <th scope="col" class="px-3 py-2.5 text-right font-semibold">Kalori</th>
-                  <th scope="col" class="px-3 py-2.5 text-right font-semibold">Protein</th>
-                  <th scope="col" class="px-3 py-2.5 text-right font-semibold">Karbo</th>
-                  <th scope="col" class="px-3 py-2.5 text-right font-semibold">Lemak</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">Jarak Euclidean</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Rank</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Nama Menu</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Kategori</th>
+                  <th scope="col" class="px-3 py-3 text-right font-medium">Kalori</th>
+                  <th scope="col" class="px-3 py-3 text-right font-medium">Protein</th>
+                  <th scope="col" class="px-3 py-3 text-right font-medium">Karbo</th>
+                  <th scope="col" class="px-3 py-3 text-right font-medium">Lemak</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">Jarak Euclidean</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -624,13 +732,13 @@
         const pct = Number(item.percentage) || 0;
         const width = Math.max(2, Math.min(100, pct));
         return `
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-xs">
-              <span class="${isWinner ? 'font-bold text-pine-900' : 'font-medium text-slate-700'}">${escapeHtml(item.category)}</span>
-              <span class="font-mono tabular-nums ${isWinner ? 'font-bold text-spruce-700' : 'text-slate-600'}">${escapeHtml(formatNumber(pct, 2))}%</span>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[13px]">
+              <span class="${isWinner ? 'font-medium text-ink' : 'text-muted'}">${escapeHtml(item.category)}</span>
+              <span class="font-mono tabular-nums ${isWinner ? 'font-medium text-harbour-700' : 'text-muted'}">${escapeHtml(formatNumber(pct, 2))}%</span>
             </div>
-            <div class="w-full h-2 rounded bg-slate-200 overflow-hidden" role="progressbar" aria-valuenow="${escapeHtml(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Probabilitas ${escapeHtml(item.category)}">
-              <div class="h-full rounded ${isWinner ? 'bg-spruce-700' : 'bg-slate-400'}" style="width: ${width}%"></div>
+            <div class="w-full h-2 rounded-full bg-stone overflow-hidden" role="progressbar" aria-valuenow="${escapeHtml(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Probabilitas ${escapeHtml(item.category)}">
+              <div class="h-full rounded-full ${isWinner ? 'bg-harbour-700' : 'bg-muted'}" style="width: ${width}%"></div>
             </div>
           </div>
         `;
@@ -642,39 +750,39 @@
         ? data.matched_tokens
             .map(
               (t) => `
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas border border-line font-mono text-xs text-slate-800">
-                  ${escapeHtml(t.token)} <span class="text-slate-600">${escapeHtml(formatNumber(t.tfidf, 2))}</span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-linen border border-hairline font-mono text-xs text-ink">
+                  ${escapeHtml(t.token)} <span class="text-muted">${escapeHtml(formatNumber(t.tfidf, 2))}</span>
                 </span>
               `
             )
             .join('')
-        : '<p class="text-xs text-amber-900">Tidak ada kata yang cocok dengan kosakata TF-IDF. Coba gunakan nama bahan dalam bahasa Inggris.</p>';
+        : '<p class="text-[13px] text-amber-900">Tidak ada kata yang cocok dengan kosakata TF-IDF. Coba gunakan nama bahan dalam bahasa Inggris.</p>';
 
     return `
       <div class="space-y-5">
-        <div class="rounded-md border border-line bg-canvas p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="app-inset p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p class="text-xs font-medium text-slate-600">Kategori Diet Prediksi</p>
-            <div class="mt-1.5">
-              <span class="inline-flex items-center px-3 py-1 rounded border text-base font-bold ${categoryBadgeClass(data.predicted_category)}">
+            <p class="text-[13px] font-medium text-muted">Kategori Diet Prediksi</p>
+            <div class="mt-2">
+              <span class="inline-flex items-center px-3 py-1 rounded-md border text-base font-medium ${categoryBadgeClass(data.predicted_category)}">
                 ${escapeHtml(data.predicted_category)}
               </span>
             </div>
           </div>
           <div class="text-right">
-            <p class="text-xs text-slate-600">Probabilitas Tertinggi</p>
-            <p class="font-mono text-2xl font-bold text-pine-900 tabular-nums">${escapeHtml(formatNumber(data.confidence, 2))}%</p>
-            <p class="text-xs font-mono text-slate-600">${escapeHtml(data.model_variant)} · ${escapeHtml(storageLabel())} #${escapeHtml(historyId)}</p>
+            <p class="text-[13px] text-muted">Probabilitas Tertinggi</p>
+            <p class="font-mono text-2xl font-medium text-ink tabular-nums">${escapeHtml(formatNumber(data.confidence, 2))}%</p>
+            <p class="text-xs font-mono text-muted mt-0.5">${escapeHtml(data.model_variant)} · ${escapeHtml(storageLabel())} #${escapeHtml(historyId)}</p>
           </div>
         </div>
 
-        <div class="space-y-2.5">
-          <p class="text-xs font-semibold text-slate-700">Probabilitas Tiap Kelas</p>
-          <div class="space-y-2.5">${barsHtml}</div>
+        <div class="space-y-3">
+          <p class="text-[13px] font-medium text-ink">Probabilitas Tiap Kelas</p>
+          <div class="space-y-3">${barsHtml}</div>
         </div>
 
-        <div class="pt-4 border-t border-line space-y-2">
-          <p class="text-xs font-semibold text-slate-700">Kata Kunci TF-IDF yang Cocok</p>
+        <div class="pt-4 border-t border-hairline space-y-2.5">
+          <p class="text-[13px] font-medium text-ink">Kata Kunci TF-IDF yang Cocok</p>
           <div class="flex flex-wrap gap-1.5">${tokensHtml}</div>
         </div>
       </div>
@@ -718,9 +826,14 @@
 
   function setHistoryFilter(moduleValue) {
     state.activeHistoryFilter = moduleValue;
+    let activeBtn = null;
     document.querySelectorAll('.filter-btn').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.historyFilter === moduleValue));
+      const pressed = btn.dataset.historyFilter === moduleValue;
+      btn.setAttribute('aria-pressed', String(pressed));
+      if (pressed) activeBtn = btn;
     });
+    const group = document.getElementById('history-filter-group');
+    if (group && activeBtn) syncTabIndicator(group, activeBtn, { animate: true });
     loadHistory();
   }
 
@@ -729,7 +842,7 @@
     const container = document.getElementById('history-content');
     const feedback = document.getElementById('history-feedback');
     if (!preserveFeedback) feedback.classList.add('hidden');
-    container.innerHTML = `<div class="p-5">${renderLoadingBox(`Mengambil riwayat dari ${storageLabel()}...`)}</div>`;
+    container.innerHTML = `<div class="p-6">${renderLoadingBox(`Mengambil riwayat dari ${storageLabel()}...`)}</div>`;
 
     try {
       const qs = state.activeHistoryFilter ? `?module=${encodeURIComponent(state.activeHistoryFilter)}` : '';
@@ -743,9 +856,9 @@
           ? `Belum ada catatan untuk modul ${state.activeHistoryFilter}. Jalankan prediksi di modul tersebut agar tersimpan.`
           : `Belum ada riwayat di ${storageLabel()}. Lakukan prediksi pada menu Kalori, KNN, atau Naive Bayes untuk mulai mencatat.`;
         container.innerHTML = `
-          <div class="p-8 text-center space-y-1.5">
-            <p class="text-sm font-bold text-pine-900">Belum ada catatan riwayat</p>
-            <p class="text-xs text-slate-600 max-w-md mx-auto">${escapeHtml(emptyMsg)}</p>
+          <div class="p-10 text-center space-y-2">
+            <p class="display-heading text-base text-ink">Belum ada catatan riwayat</p>
+            <p class="text-[13px] text-muted max-w-md mx-auto">${escapeHtml(emptyMsg)}</p>
           </div>
         `;
         return;
@@ -754,22 +867,22 @@
       const tbodyHtml = rows
         .map(
           (row) => `
-            <tr class="border-t border-line hover:bg-canvas/70 align-top">
-              <td class="px-4 py-3 font-mono text-xs text-slate-600">#${escapeHtml(row.id)}</td>
-              <td class="px-4 py-3 font-mono text-xs text-slate-700 whitespace-nowrap">${escapeHtml(row.created_at)}</td>
-              <td class="px-4 py-3 whitespace-nowrap">
-                <span class="inline-flex px-2 py-0.5 rounded border text-xs font-semibold ${moduleBadgeClass(row.module)}">
+            <tr class="border-t border-hairline hover:bg-linen/70 align-top">
+              <td class="px-5 py-3.5 font-mono text-[13px] text-muted">#${escapeHtml(row.id)}</td>
+              <td class="px-5 py-3.5 font-mono text-[13px] text-ink whitespace-nowrap">${escapeHtml(row.created_at)}</td>
+              <td class="px-5 py-3.5 whitespace-nowrap">
+                <span class="inline-flex px-2.5 py-0.5 rounded-md border text-xs font-medium ${moduleBadgeClass(row.module)}">
                   ${escapeHtml(row.module)}
                 </span>
               </td>
-              <td class="px-4 py-3 text-xs text-slate-700 max-w-xs">${escapeHtml(row.input_summary)}</td>
-              <td class="px-4 py-3 text-xs font-semibold text-pine-900">${escapeHtml(row.prediction_result)}</td>
-              <td class="px-4 py-3 text-xs text-slate-600 max-w-xs">${escapeHtml(row.extra_info || '-')}</td>
-              <td class="px-4 py-3 text-right whitespace-nowrap">
+              <td class="px-5 py-3.5 text-[13px] text-ink max-w-xs">${escapeHtml(row.input_summary)}</td>
+              <td class="px-5 py-3.5 text-[13px] font-medium text-ink">${escapeHtml(row.prediction_result)}</td>
+              <td class="px-5 py-3.5 text-[13px] text-muted max-w-xs">${escapeHtml(row.extra_info || '-')}</td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap">
                 <button
                   type="button"
                   data-delete-id="${escapeHtml(row.id)}"
-                  class="min-h-[40px] px-3 py-1.5 rounded-md border border-red-300 bg-white text-xs font-semibold text-red-800 hover:bg-red-50 transition-colors"
+                  class="btn-danger min-h-[44px] px-3.5 py-1.5 text-xs"
                 >
                   Hapus
                 </button>
@@ -781,15 +894,15 @@
 
       container.innerHTML = `
         <table class="w-full text-left border-collapse">
-          <thead class="bg-canvas text-xs text-slate-700">
+          <thead class="bg-linen text-[13px] text-muted">
             <tr>
-              <th scope="col" class="px-4 py-2.5 font-semibold">ID</th>
-              <th scope="col" class="px-4 py-2.5 font-semibold">Waktu (UTC)</th>
-              <th scope="col" class="px-4 py-2.5 font-semibold">Modul</th>
-              <th scope="col" class="px-4 py-2.5 font-semibold">Ringkasan Input</th>
-              <th scope="col" class="px-4 py-2.5 font-semibold">Hasil Prediksi</th>
-              <th scope="col" class="px-4 py-2.5 font-semibold">Catatan</th>
-              <th scope="col" class="px-4 py-2.5 text-right font-semibold">Aksi</th>
+              <th scope="col" class="px-5 py-3 font-medium">ID</th>
+              <th scope="col" class="px-5 py-3 font-medium">Waktu (UTC)</th>
+              <th scope="col" class="px-5 py-3 font-medium">Modul</th>
+              <th scope="col" class="px-5 py-3 font-medium">Ringkasan Input</th>
+              <th scope="col" class="px-5 py-3 font-medium">Hasil Prediksi</th>
+              <th scope="col" class="px-5 py-3 font-medium">Catatan</th>
+              <th scope="col" class="px-5 py-3 text-right font-medium">Aksi</th>
             </tr>
           </thead>
           <tbody>${tbodyHtml}</tbody>
@@ -797,7 +910,7 @@
       `;
     } catch (err) {
       if (seq !== state.historyRequestSeq) return;
-      container.innerHTML = `<div class="p-5">${renderErrorBox('Gagal memuat riwayat', err.message)}</div>`;
+      container.innerHTML = `<div class="p-6">${renderErrorBox('Gagal memuat riwayat', err.message)}</div>`;
     }
   }
 
@@ -806,12 +919,12 @@
     if (triggerBtn) triggerBtn.disabled = true;
     try {
       await apiRequest(`/api/history/${recordId}`, { method: 'DELETE' });
-      feedback.className = 'rounded-md border border-spruce-600/35 bg-spruce-50 px-4 py-2.5 text-xs text-spruce-700 font-semibold';
+      feedback.className = 'rounded-xl border border-harbour-700/25 bg-harbour-50 px-4 py-3 text-[13px] text-harbour-700 font-medium';
       feedback.textContent = `Riwayat #${recordId} dihapus dari ${storageLabel()}.`;
       await loadHistory({ preserveFeedback: true });
     } catch (err) {
       if (triggerBtn) triggerBtn.disabled = false;
-      feedback.className = 'rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-900';
+      feedback.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-900';
       feedback.textContent = `Gagal menghapus riwayat #${recordId}: ${err.message}`;
     }
   }
@@ -870,24 +983,29 @@
     const qs = state.activeHistoryFilter ? `?module=${encodeURIComponent(state.activeHistoryFilter)}` : '';
     try {
       const res = await apiRequest(`/api/history${qs}`, { method: 'DELETE' });
-      feedback.className = 'rounded-md border border-spruce-600/35 bg-spruce-50 px-4 py-2.5 text-xs text-spruce-700 font-semibold';
+      feedback.className = 'rounded-xl border border-harbour-700/25 bg-harbour-50 px-4 py-3 text-[13px] text-harbour-700 font-medium';
       feedback.textContent = `${res.deleted_count} baris riwayat dihapus dari ${storageLabel()}.`;
       await loadHistory({ preserveFeedback: true });
     } catch (err) {
-      feedback.className = 'rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-900';
+      feedback.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-900';
       feedback.textContent = `Gagal menghapus riwayat: ${err.message}`;
     }
   }
 
   // ---- Menu 5: Evaluation Dashboard ----
 
-  function switchEvalTab(tabKey) {
+  function switchEvalTab(tabKey, { animate = true } = {}) {
     state.activeEvalTab = tabKey;
+    let activeBtn = null;
     document.querySelectorAll('.eval-tab').forEach((btn) => {
       const selected = btn.dataset.evalTab === tabKey;
       btn.setAttribute('aria-selected', String(selected));
       btn.setAttribute('tabindex', selected ? '0' : '-1');
+      if (selected) activeBtn = btn;
     });
+    const evalGroup = document.getElementById('eval-tablist');
+    if (evalGroup && activeBtn) syncTabIndicator(evalGroup, activeBtn, { animate });
+
     ['lr', 'knn', 'nb'].forEach((key) => {
       const pane = document.getElementById(`eval-pane-${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tabKey);
@@ -912,13 +1030,13 @@
       if (!res.available || !res.metrics) {
         tsEl.textContent = '';
         emptyEl.innerHTML = `
-          <div class="bg-surface border border-amber-400 rounded-lg p-5 space-y-2.5">
-            <h2 class="text-base font-bold text-pine-900">Metrik Evaluasi Belum Tersedia</h2>
-            <p class="text-sm text-slate-700">${escapeHtml(res.message)}</p>
-            <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1">
-              <li>Letakkan <code class="font-mono">exercise.csv</code>, <code class="font-mono">calories.csv</code>, dan <code class="font-mono">RAW_recipes.csv</code> di folder <code class="font-mono">dataset/</code>.</li>
-              <li>Jalankan <code class="font-mono bg-canvas px-1.5 py-0.5 rounded border border-line">python ml/train_all_models.py</code>.</li>
-              <li>Klik tombol <strong>Muat Ulang Metrik</strong> untuk menampilkan hasil dan grafik.</li>
+          <div class="app-card border-amber-400 p-6 space-y-2.5">
+            <h2 class="display-heading text-base text-ink">Metrik Evaluasi Belum Tersedia</h2>
+            <p class="text-sm text-ink">${escapeHtml(res.message)}</p>
+            <ol class="list-decimal list-inside text-[13px] text-muted space-y-1">
+              <li>Letakkan <code class="font-mono text-ink">exercise.csv</code>, <code class="font-mono text-ink">calories.csv</code>, dan <code class="font-mono text-ink">RAW_recipes.csv</code> di folder <code class="font-mono text-ink">dataset/</code>.</li>
+              <li>Jalankan <code class="font-mono bg-linen px-1.5 py-0.5 rounded border border-hairline text-ink">python ml/train_all_models.py</code>.</li>
+              <li>Klik tombol <strong class="font-medium text-ink">Muat Ulang Metrik</strong> untuk menampilkan hasil dan grafik.</li>
             </ol>
           </div>
         `;
@@ -931,7 +1049,7 @@
         ? `Dilatih: ${new Date(res.metrics.generated_at).toLocaleString('id-ID')}`
         : '';
       window.FitnessEvalRenderer.renderAllPanes(res.metrics, res.status?.eval_images || {});
-      switchEvalTab(state.activeEvalTab);
+      switchEvalTab(state.activeEvalTab, { animate: false });
     } catch (err) {
       if (seq !== state.metricsRequestSeq) return;
       emptyEl.innerHTML = renderErrorBox('Gagal memuat evaluasi model', err.message);
@@ -1114,6 +1232,10 @@
         setDrawerOpen(false, { restoreFocus: true });
       }
     });
+    window.addEventListener('resize', syncActiveTabIndicators);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncActiveTabIndicators);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {

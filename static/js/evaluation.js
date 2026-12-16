@@ -1,4 +1,4 @@
-/* Evaluation tab renderer for Menu 5: metrics strip, tables, and charts. */
+/* Evaluation tab renderer for Menu 5: taste-skill linen-harbour metrics strip, tables, and charts. */
 
 (() => {
   'use strict';
@@ -29,25 +29,25 @@
     const colsClass = items.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4';
     const cells = items
       .map((item, idx) => {
-        const emphasis = idx === 0 ? 'bg-pine-800 text-white' : 'bg-surface text-pine-900';
-        const labelCls = idx === 0 ? 'text-[#D6EBE4]' : 'text-slate-600';
-        const valueCls = idx === 0 ? 'text-white' : item.accent ? 'text-spruce-700' : 'text-pine-900';
-        const subCls = idx === 0 ? 'text-[#E2ECE8]' : 'text-slate-600';
+        const emphasis = idx === 0 ? 'bg-ink text-linen' : 'bg-card text-ink';
+        const labelCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
+        const valueCls = idx === 0 ? 'text-linen' : item.accent ? 'text-harbour-700' : 'text-ink';
+        const subCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
         const unitHtml = item.unit
-          ? ` <span class="text-sm font-sans font-medium ${idx === 0 ? 'text-[#E2ECE8]' : 'text-slate-600'}">${escapeHtml(item.unit)}</span>`
+          ? ` <span class="text-sm font-sans font-normal ${idx === 0 ? 'text-muted-inv' : 'text-muted'}">${escapeHtml(item.unit)}</span>`
           : '';
         return `
-          <div class="p-5 ${emphasis}">
-            <p class="text-xs font-medium ${labelCls}">${escapeHtml(item.label)}</p>
-            <p class="mt-2 font-mono text-2xl sm:text-3xl font-bold tabular-nums ${valueCls}">${escapeHtml(item.value)}${unitHtml}</p>
-            <p class="mt-1.5 text-xs ${subCls}">${escapeHtml(item.subtext)}</p>
+          <div class="p-6 ${emphasis}">
+            <p class="text-[13px] font-medium ${labelCls}">${escapeHtml(item.label)}</p>
+            <p class="mt-2.5 font-mono text-2xl sm:text-[30px] leading-none font-medium tabular-nums ${valueCls}">${escapeHtml(item.value)}${unitHtml}</p>
+            <p class="mt-2.5 text-[13px] ${subCls}">${escapeHtml(item.subtext)}</p>
           </div>
         `;
       })
       .join('');
 
     return `
-      <div class="grid grid-cols-1 ${colsClass} gap-px bg-line border border-line rounded-lg overflow-hidden">
+      <div class="grid grid-cols-1 ${colsClass} gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
         ${cells}
       </div>
     `;
@@ -56,30 +56,30 @@
   function renderChartCard(title, caption, imgInfo, cacheBust) {
     if (!imgInfo || !imgInfo.exists || !isSafeEvalUrl(imgInfo.url)) {
       return `
-        <div class="bg-surface border border-line rounded-lg p-5 flex flex-col justify-center">
-          <h2 class="text-sm font-bold text-pine-900">${escapeHtml(title)}</h2>
-          <p class="mt-2 text-xs text-slate-600">Grafik belum tersedia. Jalankan <code class="font-mono">python ml/train_all_models.py</code> untuk membuatnya.</p>
+        <div class="app-card p-6 flex flex-col justify-center">
+          <h2 class="display-heading text-base text-ink">${escapeHtml(title)}</h2>
+          <p class="mt-2 text-[13px] text-muted">Grafik belum tersedia. Jalankan <code class="font-mono">python ml/train_all_models.py</code> untuk membuatnya.</p>
         </div>
       `;
     }
     const src = `${imgInfo.url}?v=${cacheBust}`;
     return `
-      <figure class="bg-surface border border-line rounded-lg overflow-hidden flex flex-col">
-        <div class="px-5 py-3 border-b border-line flex items-center justify-between gap-3">
+      <figure class="app-card chart-card overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-hairline flex items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-bold text-pine-900">${escapeHtml(title)}</h2>
-            <p class="text-xs text-slate-600">${escapeHtml(caption)}</p>
+            <h2 class="display-heading text-base text-ink">${escapeHtml(title)}</h2>
+            <p class="text-[13px] text-muted mt-0.5">${escapeHtml(caption)}</p>
           </div>
           <button
             type="button"
             data-zoom-src="${escapeHtml(src)}"
             data-zoom-title="${escapeHtml(title)}"
-            class="min-h-[44px] sm:min-h-[38px] shrink-0 px-3 py-1.5 rounded-md border border-line bg-canvas text-xs font-semibold text-slate-800 hover:bg-slate-200/70 transition-colors"
+            class="btn-preset min-h-[44px] sm:min-h-[38px] shrink-0 px-3.5 py-1.5 text-[13px]"
           >
             Perbesar
           </button>
         </div>
-        <div class="p-4 bg-white flex items-center justify-center">
+        <div class="m-zoom p-5 bg-card flex items-center justify-center">
           <img
             src="${escapeHtml(src)}"
             alt="${escapeHtml(title)}"
@@ -97,12 +97,12 @@
     const rows = report.per_class
       .map(
         (item) => `
-          <tr class="border-t border-line">
-            <td class="px-4 py-2.5 text-xs font-semibold text-pine-900">${escapeHtml(item.class)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(item.precision, 4))}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(item.recall, 4))}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(item.f1_score, 4))}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(item.support)}</td>
+          <tr class="border-t border-hairline">
+            <td class="px-5 py-3 text-[13px] font-medium text-ink">${escapeHtml(item.class)}</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.precision, 4))}</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.recall, 4))}</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.f1_score, 4))}</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(item.support)}</td>
           </tr>
         `
       )
@@ -110,29 +110,29 @@
 
     const weighted = report.weighted_avg || {};
     return `
-      <div class="bg-surface border border-line rounded-lg overflow-hidden">
-        <div class="px-5 py-3 border-b border-line">
-          <h2 class="text-sm font-bold text-pine-900">Classification Report (Split 80%:20%)</h2>
+      <div class="app-card overflow-hidden">
+        <div class="px-6 py-4 border-b border-hairline">
+          <h2 class="display-heading text-base text-ink">Classification Report (Split 80%:20%)</h2>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
-            <thead class="bg-canvas text-xs text-slate-700">
+            <thead class="bg-linen text-[13px] text-muted">
               <tr>
-                <th scope="col" class="px-4 py-2.5 font-semibold">Kategori Diet</th>
-                <th scope="col" class="px-4 py-2.5 text-right font-semibold">Precision</th>
-                <th scope="col" class="px-4 py-2.5 text-right font-semibold">Recall</th>
-                <th scope="col" class="px-4 py-2.5 text-right font-semibold">F1-Score</th>
-                <th scope="col" class="px-4 py-2.5 text-right font-semibold">Support</th>
+                <th scope="col" class="px-5 py-3 font-medium">Kategori Diet</th>
+                <th scope="col" class="px-5 py-3 text-right font-medium">Precision</th>
+                <th scope="col" class="px-5 py-3 text-right font-medium">Recall</th>
+                <th scope="col" class="px-5 py-3 text-right font-medium">F1-Score</th>
+                <th scope="col" class="px-5 py-3 text-right font-medium">Support</th>
               </tr>
             </thead>
             <tbody>
               ${rows}
-              <tr class="border-t-2 border-slate-300 bg-canvas font-semibold">
-                <td class="px-4 py-2.5 text-xs text-pine-900">Weighted Avg</td>
-                <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(weighted.precision, 4))}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(weighted.recall, 4))}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(weighted.f1_score, 4))}</td>
-                <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(weighted.support)}</td>
+              <tr class="border-t border-hairline bg-linen font-medium">
+                <td class="px-5 py-3 text-[13px] text-ink">Weighted Avg</td>
+                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.precision, 4))}</td>
+                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.recall, 4))}</td>
+                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.f1_score, 4))}</td>
+                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(weighted.support)}</td>
               </tr>
             </tbody>
           </table>
@@ -166,12 +166,12 @@
     const lrScenarios = (lr.scenarios || [])
       .map(
         (s) => `
-          <tr class="border-t border-line ${s.Skenario === lr.exported_scenario ? 'bg-spruce-50 font-semibold' : ''}">
-            <td class="px-4 py-2.5 text-xs text-pine-900">${escapeHtml(s.Skenario)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(s.R2_Score, 4))}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(s.MAE, 2))} kkal</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(s.RMSE, 2))} kkal</td>
+          <tr class="border-t border-hairline ${s.Skenario === lr.exported_scenario ? 'bg-harbour-50 font-medium' : ''}">
+            <td class="px-4 py-3 text-[13px] text-ink whitespace-nowrap">${escapeHtml(s.Skenario)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.R2_Score, 4))}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.MAE, 2))}&nbsp;kkal</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.RMSE, 2))}&nbsp;kkal</td>
           </tr>
         `
       )
@@ -180,10 +180,10 @@
     const lrCoefs = (lr.coefficients || [])
       .map(
         (c) => `
-          <tr class="border-t border-line">
-            <td class="px-4 py-2 text-xs font-mono text-slate-900">${escapeHtml(c.feature)}</td>
-            <td class="px-4 py-2 text-right font-mono text-xs tabular-nums font-medium ${c.coefficient_std >= 0 ? 'text-spruce-700' : 'text-terracotta-700'}">${escapeHtml(formatNumber(c.coefficient_std, 4))}</td>
-            <td class="px-4 py-2 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(c.pearson_r, 4))}</td>
+          <tr class="border-t border-hairline">
+            <td class="px-5 py-2.5 text-[13px] font-mono text-ink">${escapeHtml(c.feature)}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums font-medium ${c.coefficient_std >= 0 ? 'text-positive-700' : 'text-negative-700'}">${escapeHtml(formatNumber(c.coefficient_std, 4))}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(c.pearson_r, 4))}</td>
           </tr>
         `
       )
@@ -191,21 +191,21 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div class="xl:col-span-6 space-y-5">
-          <div class="bg-surface border border-line rounded-lg overflow-hidden">
-            <div class="px-5 py-3 border-b border-line">
-              <h2 class="text-sm font-bold text-pine-900">Perbandingan 3 Skenario Split (StandardScaler Tanpa Leakage)</h2>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-6 space-y-6">
+          <div class="app-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-hairline">
+              <h2 class="display-heading text-base text-ink">Perbandingan 3 Skenario Split (StandardScaler Tanpa Leakage)</h2>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
-                <thead class="bg-canvas text-xs text-slate-700">
+                <thead class="bg-linen text-[13px] text-muted">
                   <tr>
-                    <th scope="col" class="px-4 py-2.5 font-semibold">Skenario</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">Train / Test</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">R² Score</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">MAE</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">RMSE</th>
+                    <th scope="col" class="px-4 py-3 font-medium whitespace-nowrap">Skenario</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Train / Test</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">R² Score</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">MAE</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">RMSE</th>
                   </tr>
                 </thead>
                 <tbody>${lrScenarios}</tbody>
@@ -213,17 +213,17 @@
             </div>
           </div>
 
-          <div class="bg-surface border border-line rounded-lg overflow-hidden">
-            <div class="px-5 py-3 border-b border-line">
-              <h2 class="text-sm font-bold text-pine-900">Koefisien Model &amp; Korelasi Pearson terhadap Calories</h2>
+          <div class="app-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-hairline">
+              <h2 class="display-heading text-base text-ink">Koefisien Model &amp; Korelasi Pearson terhadap Calories</h2>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
-                <thead class="bg-canvas text-xs text-slate-700">
+                <thead class="bg-linen text-[13px] text-muted">
                   <tr>
-                    <th scope="col" class="px-4 py-2.5 font-semibold">Fitur</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">Koefisien (Scaled)</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">Korelasi Pearson (r)</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Fitur</th>
+                    <th scope="col" class="px-5 py-3 text-right font-medium">Koefisien (Scaled)</th>
+                    <th scope="col" class="px-5 py-3 text-right font-medium">Korelasi Pearson (r)</th>
                   </tr>
                 </thead>
                 <tbody>${lrCoefs}</tbody>
@@ -272,11 +272,11 @@
     const knnScenariosHtml = (knn.scenarios || [])
       .map(
         (s) => `
-          <tr class="border-t border-line ${s.Skenario === knn.exported_scenario ? 'bg-spruce-50 font-semibold' : ''}">
-            <td class="px-4 py-2.5 text-xs text-pine-900">${escapeHtml(s.Skenario)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">K = ${escapeHtml(s.best_k)}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(s.best_accuracy * 100, 2))}%</td>
+          <tr class="border-t border-hairline ${s.Skenario === knn.exported_scenario ? 'bg-harbour-50 font-medium' : ''}">
+            <td class="px-4 py-3 text-[13px] text-ink whitespace-nowrap">${escapeHtml(s.Skenario)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">K&nbsp;=&nbsp;${escapeHtml(s.best_k)}</td>
+            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.best_accuracy * 100, 2))}%</td>
           </tr>
         `
       )
@@ -285,11 +285,11 @@
     const kRowsHtml = (knn.k_tuning_table || [])
       .map(
         (row) => `
-          <tr class="border-t border-line ${row.K === knn.best_k ? 'bg-spruce-50 font-semibold' : ''}">
-            <td class="px-4 py-2 font-mono text-xs text-pine-900">K = ${escapeHtml(row.K)}</td>
-            <td class="px-4 py-2 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(row['80%:20%'] * 100, 2))}%</td>
-            <td class="px-4 py-2 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(row['70%:30%'] * 100, 2))}%</td>
-            <td class="px-4 py-2 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(row['60%:40%'] * 100, 2))}%</td>
+          <tr class="border-t border-hairline ${row.K === knn.best_k ? 'bg-harbour-50 font-medium' : ''}">
+            <td class="px-5 py-2.5 font-mono text-[13px] text-ink">K = ${escapeHtml(row.K)}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['80%:20%'] * 100, 2))}%</td>
+            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['70%:30%'] * 100, 2))}%</td>
+            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['60%:40%'] * 100, 2))}%</td>
           </tr>
         `
       )
@@ -297,7 +297,7 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         ${renderChartCard(
           'Kurva Tuning Nilai K (K = 1 s.d. 20)',
           'Perbandingan akurasi tiga skenario split pada variasi jumlah tetangga.',
@@ -312,20 +312,20 @@
         )}
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div class="xl:col-span-6 space-y-5">
-          <div class="bg-surface border border-line rounded-lg overflow-hidden">
-            <div class="px-5 py-3 border-b border-line">
-              <h2 class="text-sm font-bold text-pine-900">Ringkasan 3 Skenario Split KNN</h2>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-6 space-y-6">
+          <div class="app-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-hairline">
+              <h2 class="display-heading text-base text-ink">Ringkasan 3 Skenario Split KNN</h2>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
-                <thead class="bg-canvas text-xs text-slate-700">
+                <thead class="bg-linen text-[13px] text-muted">
                   <tr>
-                    <th scope="col" class="px-4 py-2.5 font-semibold">Skenario</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">Train / Test</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">K Terbaik</th>
-                    <th scope="col" class="px-4 py-2.5 text-right font-semibold">Akurasi Tertinggi</th>
+                    <th scope="col" class="px-4 py-3 font-medium whitespace-nowrap">Skenario</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Train / Test</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">K Terbaik</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Akurasi Tertinggi</th>
                   </tr>
                 </thead>
                 <tbody>${knnScenariosHtml}</tbody>
@@ -335,18 +335,18 @@
           ${renderClassificationReportTable(knn.classification_report)}
         </div>
 
-        <div class="xl:col-span-6 bg-surface border border-line rounded-lg overflow-hidden">
-          <div class="px-5 py-3 border-b border-line">
-            <h2 class="text-sm font-bold text-pine-900">Tabel Akurasi K = 1 s.d. 20</h2>
+        <div class="xl:col-span-6 app-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-hairline">
+            <h2 class="display-heading text-base text-ink">Tabel Akurasi K = 1 s.d. 20</h2>
           </div>
           <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-canvas sticky top-0 text-xs text-slate-700">
+              <thead class="bg-linen sticky top-0 text-[13px] text-muted">
                 <tr>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Nilai K</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">80%:20%</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">70%:30%</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">60%:40%</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Nilai K</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">80%:20%</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">70%:30%</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">60%:40%</th>
                 </tr>
               </thead>
               <tbody>${kRowsHtml}</tbody>
@@ -385,13 +385,13 @@
     const nbCompRows = (nb.comparison_table || [])
       .map(
         (row) => `
-          <tr class="border-t border-line ${row.Skenario === nb.exported_scenario && row['Varian NB'] === nb.best_variant ? 'bg-spruce-50 font-semibold' : ''}">
-            <td class="px-4 py-2.5 text-xs text-pine-900">${escapeHtml(row.Skenario)}</td>
-            <td class="px-4 py-2.5 text-xs font-mono text-slate-900">${escapeHtml(row['Varian NB'])}</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber(row.Akurasi * 100, 2))}%</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber((row.Precision || 0) * 100, 2))}%</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber((row.Recall || 0) * 100, 2))}%</td>
-            <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums">${escapeHtml(formatNumber((row.F1_Score || 0) * 100, 2))}%</td>
+          <tr class="border-t border-hairline ${row.Skenario === nb.exported_scenario && row['Varian NB'] === nb.best_variant ? 'bg-harbour-50 font-medium' : ''}">
+            <td class="px-5 py-3 text-[13px] text-ink">${escapeHtml(row.Skenario)}</td>
+            <td class="px-5 py-3 text-[13px] font-mono text-ink">${escapeHtml(row['Varian NB'])}</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row.Akurasi * 100, 2))}%</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.Precision || 0) * 100, 2))}%</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.Recall || 0) * 100, 2))}%</td>
+            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.F1_Score || 0) * 100, 2))}%</td>
           </tr>
         `
       )
@@ -399,7 +399,7 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         ${renderChartCard(
           'Perbandingan 3 Varian Naive Bayes (3 Skenario)',
           'Akurasi MultinomialNB, ComplementNB, dan BernoulliNB pada 80:20, 70:30, dan 60:40.',
@@ -414,21 +414,21 @@
         )}
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div class="xl:col-span-7 bg-surface border border-line rounded-lg overflow-hidden">
-          <div class="px-5 py-3 border-b border-line">
-            <h2 class="text-sm font-bold text-pine-900">Eksperimen 3 Skenario Split x 3 Varian Naive Bayes</h2>
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-7 app-card overflow-hidden">
+          <div class="px-6 py-4 border-b border-hairline">
+            <h2 class="display-heading text-base text-ink">Eksperimen 3 Skenario Split x 3 Varian Naive Bayes</h2>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
-              <thead class="bg-canvas text-xs text-slate-700">
+              <thead class="bg-linen text-[13px] text-muted">
                 <tr>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Skenario</th>
-                  <th scope="col" class="px-4 py-2.5 font-semibold">Varian NB</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">Akurasi</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">Precision</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">Recall</th>
-                  <th scope="col" class="px-4 py-2.5 text-right font-semibold">F1-Score</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Skenario</th>
+                  <th scope="col" class="px-5 py-3 font-medium">Varian NB</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">Akurasi</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">Precision</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">Recall</th>
+                  <th scope="col" class="px-5 py-3 text-right font-medium">F1-Score</th>
                 </tr>
               </thead>
               <tbody>${nbCompRows}</tbody>
