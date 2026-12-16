@@ -15,16 +15,27 @@
     nb: null,
     metrics: null,
   };
+  const pendingCache = {};
 
   async function loadJson(relativePath, cacheKey) {
     if (modelCache[cacheKey]) return modelCache[cacheKey];
-    const response = await fetch(relativePath);
-    if (!response.ok) {
-      throw new Error(`Gagal memuat data model statis (${relativePath}): HTTP ${response.status}`);
+    if (!pendingCache[cacheKey]) {
+      pendingCache[cacheKey] = fetch(relativePath)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Gagal memuat data model statis (${relativePath}): HTTP ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((parsed) => {
+          modelCache[cacheKey] = parsed;
+          return parsed;
+        })
+        .finally(() => {
+          delete pendingCache[cacheKey];
+        });
     }
-    const parsed = await response.json();
-    modelCache[cacheKey] = parsed;
-    return parsed;
+    return pendingCache[cacheKey];
   }
 
   function roundTo(value, digits) {
@@ -256,6 +267,9 @@
     if (cleaned.length < 3) {
       throw new Error('Masukkan minimal 3 karakter teks nama masakan atau bahan.');
     }
+    if (cleaned.length > 5000) {
+      throw new Error('Teks resep maksimal 5.000 karakter.');
+    }
 
     const tokens = cleaned.toLowerCase().match(/[\p{L}\p{N}_]{2,}/gu) || [];
     const counts = new Map();
@@ -294,15 +308,33 @@
       tokenPairs.sort((a, b) => b._raw - a._raw);
     }
 
-    // Joint log-likelihood for MultinomialNB
+    // Joint log-likelihood matching scikit-learn MultinomialNB / ComplementNB / BernoulliNB
+    const variant = model.variant || 'MultinomialNB';
     const numClasses = model.classes.length;
     const jll = new Array(numClasses);
     let maxJll = -Infinity;
     for (let c = 0; c < numClasses; c += 1) {
-      let score = model.class_log_prior[c];
       const logProbs = model.feature_log_prob[c];
-      for (const [colIdx, tfidfVal] of weights.entries()) {
-        score += tfidfVal * logProbs[colIdx];
+      let score = 0;
+      if (variant === 'ComplementNB') {
+        for (const [colIdx, tfidfVal] of weights.entries()) {
+          score -= tfidfVal * logProbs[colIdx];
+        }
+      } else if (variant === 'BernoulliNB') {
+        const negProbSum = model.neg_log_prob_sum ? model.neg_log_prob_sum[c] : 0;
+        score = model.class_log_prior[c] + negProbSum;
+        for (const [colIdx, tfidfVal] of weights.entries()) {
+          if (tfidfVal > 0) {
+            const p = Math.exp(logProbs[colIdx]);
+            const negLogP = Math.log(Math.max(1e-15, 1 - p));
+            score += logProbs[colIdx] - negLogP;
+          }
+        }
+      } else {
+        score = model.class_log_prior[c];
+        for (const [colIdx, tfidfVal] of weights.entries()) {
+          score += tfidfVal * logProbs[colIdx];
+        }
       }
       jll[c] = score;
       if (score > maxJll) maxJll = score;
@@ -426,11 +458,11 @@
 
     if (method === 'GET' && path === '/api/history') {
       const filterModule = parsedUrl.searchParams.get('module');
+      if (filterModule && !VALID_MODULES.includes(filterModule)) {
+        throw new Error(`Modul riwayat tidak valid: ${filterModule}.`);
+      }
       const rows = readHistoryRows();
-      const filtered =
-        filterModule && VALID_MODULES.includes(filterModule)
-          ? rows.filter((r) => r.module === filterModule)
-          : rows;
+      const filtered = filterModule ? rows.filter((r) => r.module === filterModule) : rows;
       return { success: true, data: filtered, summary: getHistorySummary(rows) };
     }
 
@@ -447,11 +479,11 @@
 
     if (method === 'DELETE' && path === '/api/history') {
       const filterModule = parsedUrl.searchParams.get('module');
+      if (filterModule && !VALID_MODULES.includes(filterModule)) {
+        throw new Error(`Modul riwayat tidak valid: ${filterModule}.`);
+      }
       const rows = readHistoryRows();
-      const remaining =
-        filterModule && VALID_MODULES.includes(filterModule)
-          ? rows.filter((r) => r.module !== filterModule)
-          : [];
+      const remaining = filterModule ? rows.filter((r) => r.module !== filterModule) : [];
       const deletedCount = rows.length - remaining.length;
       writeHistoryRows(remaining);
       return { success: true, deleted_count: deletedCount, summary: getHistorySummary(remaining) };

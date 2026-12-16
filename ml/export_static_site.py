@@ -111,6 +111,9 @@ def _export_nb(data_dir: Path) -> None:
     nb_model = joblib.load(MODELS_DIR / "nb_recipe.joblib")
     vectorizer = joblib.load(MODELS_DIR / "tfidf_vectorizer.joblib")
     variant_name = type(nb_model).__name__
+    supported_variants = {"MultinomialNB", "ComplementNB", "BernoulliNB"}
+    if variant_name not in supported_variants:
+        raise RuntimeError(f"Unsupported Naive Bayes variant for static export: {variant_name}")
 
     vocab = {str(k): int(v) for k, v in vectorizer.vocabulary_.items()}
     idf = _round_list(vectorizer.idf_, 6)
@@ -124,6 +127,9 @@ def _export_nb(data_dir: Path) -> None:
         "class_log_prior": _round_list(nb_model.class_log_prior_, 6),
         "feature_log_prob": [_round_list(row, 6) for row in nb_model.feature_log_prob_],
     }
+    if variant_name == "BernoulliNB":
+        neg_prob = np.log(np.clip(1.0 - np.exp(nb_model.feature_log_prob_), 1e-15, 1.0))
+        payload["neg_log_prob_sum"] = _round_list(neg_prob.sum(axis=1), 6)
     (data_dir / "nb_model.json").write_text(
         json.dumps(payload, separators=(",", ":")), encoding="utf-8"
     )
@@ -160,10 +166,11 @@ def _build_docs_html(docs_dir: Path) -> None:
         raise RuntimeError("Script tag anchor not found in templates/index.html")
     html = html.replace(target, replacement)
     # Clarify persistence label in sidebar sub-caption for public GitHub Pages mode
-    html = html.replace(
-        '<span class="block text-[11px] text-emerald-100/75 font-normal">Database SQLite</span>',
-        '<span class="block text-[11px] text-emerald-100/75 font-normal">Browser Storage (Demo)</span>',
-    )
+    caption_target = '<span id="sidebar-storage-caption" class="block text-xs text-[#D6EBE4] font-normal">Database SQLite</span>'
+    caption_replacement = '<span id="sidebar-storage-caption" class="block text-xs text-[#D6EBE4] font-normal">Penyimpanan Browser</span>'
+    if caption_target not in html:
+        raise RuntimeError("Sidebar storage caption anchor not found in templates/index.html")
+    html = html.replace(caption_target, caption_replacement)
     (docs_dir / "index.html").write_text(html, encoding="utf-8")
 
 
@@ -185,6 +192,10 @@ def export_static_site(docs_dir: Path = DOCS_DIR) -> None:
 
     shutil.copy2(STATIC_JS_DIR / "main.js", js_dir / "main.js")
     shutil.copy2(STATIC_JS_DIR / "evaluation.js", js_dir / "evaluation.js")
+    source_static_engine = DOCS_DIR / "js" / "static-engine.js"
+    target_static_engine = js_dir / "static-engine.js"
+    if source_static_engine.exists() and source_static_engine.resolve() != target_static_engine.resolve():
+        shutil.copy2(source_static_engine, target_static_engine)
     _build_docs_html(docs_dir)
 
     print("Static GitHub Pages site exported to:", docs_dir)
