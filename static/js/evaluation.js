@@ -25,21 +25,97 @@
     return typeof url === 'string' && /^(?:\/static\/eval\/|eval\/)[A-Za-z0-9._-]+\.png$/.test(url);
   }
 
+  let archDiagramInstance = null;
+  let archMountTimer = null;
+
+  function buildArchDiagramSpec(metrics) {
+    const ds = metrics?.dataset_summary || {};
+    const lr = metrics?.linear_regression || {};
+    const knn = metrics?.knn || {};
+    const nb = metrics?.naive_bayes || {};
+    const calRows = ds.calories_rows ? `${Number(ds.calories_rows).toLocaleString('id-ID')} sesi` : '15.000 sesi';
+    const recRows = ds.recipes_rows ? `${Number(ds.recipes_rows).toLocaleString('id-ID')} resep` : '5.000 resep';
+    const lrR2 = lr.best_metrics?.r2_score != null ? `R² ${formatNumber(lr.best_metrics.r2_score, 4)}` : 'Regresi kkal';
+    const knnSub =
+      knn.best_k != null && knn.accuracy_80_20 != null
+        ? `K=${knn.best_k} · ${formatNumber(knn.accuracy_80_20 * 100, 1)}%`
+        : 'Klasifikasi & Top-5';
+    const nbSub =
+      nb.best_metrics?.accuracy != null
+        ? `${nb.best_variant || 'Naive Bayes'} · ${formatNumber(nb.best_metrics.accuracy * 100, 1)}%`
+        : 'TF-IDF 3.000';
+
+    return {
+      layout: 'bowtie',
+      ground: 'dots glow',
+      size: 'band',
+      motion: { cycle: 3.4 },
+      alt: 'Diagram arsitektur aliran dataset exercise.csv, calories.csv, dan RAW_recipes.csv melalui Pipeline ML bebas leakage menuju Linear Regression, KNN, dan Naive Bayes.',
+      sources: [
+        { id: 'src-ex', label: 'exercise.csv', icon: 'ui:activity', sub: calRows },
+        { id: 'src-cal', label: 'calories.csv', icon: 'ui:flame', sub: 'Target kalori' },
+        { id: 'src-food', label: 'RAW_recipes.csv', icon: 'ui:database', sub: recRows },
+      ],
+      core: {
+        id: 'core',
+        label: 'Pipeline ML',
+        icon: 'ui:cpu',
+        kind: 'core-pill',
+      },
+      targets: [
+        { id: 'lr', label: 'Linear Regression', icon: 'ui:trending-up', sub: lrR2, done: true },
+        { id: 'knn', label: 'KNN Nutrisi', icon: 'ui:git-branch', sub: knnSub, done: true },
+        { id: 'nb', label: 'Naive Bayes', icon: 'ui:file-text', sub: nbSub, done: true },
+      ],
+    };
+  }
+
+  function mountArchitectureDiagram(metrics) {
+    const el = document.getElementById('ml-arch-diagram');
+    if (!el) return;
+    if (archMountTimer) {
+      clearTimeout(archMountTimer);
+      archMountTimer = null;
+    }
+    const spec = buildArchDiagramSpec(metrics);
+    const tryMount = (attempt = 0) => {
+      if (window.TPDiagram && typeof window.TPDiagram.mount === 'function') {
+        if (archDiagramInstance && typeof archDiagramInstance.destroy === 'function') {
+          archDiagramInstance.destroy();
+          archDiagramInstance = null;
+        }
+        archDiagramInstance = window.TPDiagram.mount(el, spec);
+        return;
+      }
+      if (attempt < 40) {
+        archMountTimer = setTimeout(() => tryMount(attempt + 1), 80);
+      } else {
+        el.innerHTML =
+          '<div class="p-6 text-xs text-muted">Alur data: exercise.csv + calories.csv + RAW_recipes.csv &rarr; Pipeline ML &rarr; Linear Regression, KNN Nutrisi, Naive Bayes.</div>';
+      }
+    };
+    tryMount(0);
+  }
+
   function renderMetricStrip(items) {
     const colsClass = items.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4';
     const cells = items
       .map((item, idx) => {
-        const emphasis = idx === 0 ? 'bg-ink text-linen' : 'bg-card text-ink';
+        const emphasis = idx === 0 ? 'surface-deep text-linen' : 'bg-card text-ink';
         const labelCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
         const valueCls = idx === 0 ? 'text-linen' : item.accent ? 'text-harbour-700' : 'text-ink';
         const subCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
+        const hasRoll = idx === 0 && typeof item.rollValue === 'number' && Number.isFinite(item.rollValue);
+        const valueMarkup = hasRoll
+          ? `<span class="sr-only">${escapeHtml(item.value)}</span><span aria-hidden="true" data-roll-value="${escapeHtml(item.rollValue)}" data-roll-digits="${escapeHtml(item.rollDigits ?? 2)}" data-roll-suffix="${escapeHtml(item.rollSuffix || '')}">${escapeHtml(item.value)}</span>`
+          : `<span>${escapeHtml(item.value)}</span>`;
         const unitHtml = item.unit
           ? ` <span class="text-sm font-sans font-normal ${idx === 0 ? 'text-muted-inv' : 'text-muted'}">${escapeHtml(item.unit)}</span>`
           : '';
         return `
           <div class="p-6 ${emphasis}">
             <p class="text-[13px] font-medium ${labelCls}">${escapeHtml(item.label)}</p>
-            <p class="mt-2.5 font-mono text-2xl sm:text-[30px] leading-none font-medium tabular-nums ${valueCls}">${escapeHtml(item.value)}${unitHtml}</p>
+            <p class="mt-2.5 font-mono text-2xl sm:text-[30px] leading-none font-medium tabular-nums ${valueCls}">${valueMarkup}${unitHtml}</p>
             <p class="mt-2.5 text-[13px] ${subCls}">${escapeHtml(item.subtext)}</p>
           </div>
         `;
@@ -146,6 +222,8 @@
       {
         label: 'R² Score (Split 80%:20%)',
         value: formatNumber(lr.best_metrics?.r2_score, 4),
+        rollValue: Number(lr.best_metrics?.r2_score),
+        rollDigits: 4,
         subtext: `Total ${ds.calories_rows ?? lr.total_rows ?? '-'} sampel latihan`,
       },
       {
@@ -249,6 +327,9 @@
       {
         label: 'Akurasi Terbaik (80%:20%)',
         value: `${formatNumber((knn.accuracy_80_20 || 0) * 100, 2)}%`,
+        rollValue: Number((knn.accuracy_80_20 || 0) * 100),
+        rollDigits: 2,
+        rollSuffix: '%',
         subtext: `${ds.recipes_rows ?? '-'} sampel resep Food.com`,
       },
       {
@@ -362,6 +443,9 @@
       {
         label: `Akurasi (${nb.best_variant || 'Naive Bayes'})`,
         value: `${formatNumber((nb.best_metrics?.accuracy || 0) * 100, 2)}%`,
+        rollValue: Number((nb.best_metrics?.accuracy || 0) * 100),
+        rollDigits: 2,
+        rollSuffix: '%',
         subtext: `Split ekspor: ${nb.exported_scenario || '80%:20%'}`,
       },
       {
@@ -443,9 +527,11 @@
   }
 
   window.FitnessEvalRenderer = {
+    mountArchitectureDiagram,
     renderAllPanes(metrics, evalImages) {
       const cacheBust = encodeURIComponent(metrics.generated_at || Date.now());
       const ds = metrics.dataset_summary || {};
+      mountArchitectureDiagram(metrics);
       document.getElementById('eval-pane-lr').innerHTML = renderLinearRegressionPane(
         metrics.linear_regression || {},
         ds,

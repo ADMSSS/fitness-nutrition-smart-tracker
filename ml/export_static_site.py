@@ -152,6 +152,11 @@ def _export_metrics_and_charts(data_dir: Path, docs_eval_dir: Path) -> None:
 
 def _build_docs_html(docs_dir: Path) -> None:
     html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
+    # Convert absolute /static/vendor/taste/... links to relative paths for GitHub Pages
+    if "/static/vendor/taste/" not in html:
+        raise RuntimeError("Vendor taste asset paths not found in templates/index.html")
+    html = html.replace("/static/vendor/taste/", "vendor/taste/")
+
     # Convert absolute /static/js/... script paths to relative paths + inject static-engine.js before main.js
     target = (
         '  <script defer src="/static/js/evaluation.js"></script>\n'
@@ -179,6 +184,8 @@ def export_static_site(docs_dir: Path = DOCS_DIR) -> None:
     data_dir = docs_dir / "data"
     js_dir = docs_dir / "js"
     eval_dir = docs_dir / "eval"
+    vendor_src = PROJECT_ROOT / "static" / "vendor" / "taste"
+    vendor_dst = docs_dir / "vendor" / "taste"
 
     for d in (docs_dir, data_dir, js_dir, eval_dir):
         d.mkdir(parents=True, exist_ok=True)
@@ -189,6 +196,12 @@ def export_static_site(docs_dir: Path = DOCS_DIR) -> None:
     _export_knn(data_dir)
     _export_nb(data_dir)
     _export_metrics_and_charts(data_dir, eval_dir)
+
+    if not vendor_src.exists():
+        raise FileNotFoundError(f"Required taste-skill vendor directory missing: {vendor_src}")
+    if vendor_dst.exists():
+        shutil.rmtree(vendor_dst)
+    shutil.copytree(vendor_src, vendor_dst)
 
     shutil.copy2(STATIC_JS_DIR / "main.js", js_dir / "main.js")
     shutil.copy2(STATIC_JS_DIR / "evaluation.js", js_dir / "evaluation.js")

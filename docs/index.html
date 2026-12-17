@@ -22,6 +22,7 @@
     href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
+  <link rel="stylesheet" href="vendor/taste/diagrams/diagram.css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -80,10 +81,23 @@
       --p-inv-surface: #29313b;
       --p-inv-ink: #f3f1ec;
       --p-inv-muted: #c7cdd4;
+      --p-inv-accent: #f3f1ec;
+      --p-inv-accent-ink: #1d2530;
+      --bg: var(--p-bg);
+      --surface: var(--p-surface);
+      --card: var(--p-card);
+      --ink: var(--p-ink);
+      --muted: var(--p-muted);
+      --accent: var(--p-accent);
+      --accent-ink: var(--p-accent-ink);
+      --action: var(--p-action);
+      --action-ink: var(--p-action-ink);
       --line: rgba(29, 37, 48, 0.13);
       --line-strong: rgba(29, 37, 48, 0.24);
       --input-border: #6e7580;
       --border-invalid: #b91c1c;
+      --g-noise-mul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.08' intercept='.95'/%3E%3CfeFuncG type='linear' slope='.08' intercept='.95'/%3E%3CfeFuncB type='linear' slope='.08' intercept='.95'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      --g-noise-scr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.14' intercept='-.04'/%3E%3CfeFuncG type='linear' slope='.14' intercept='-.04'/%3E%3CfeFuncB type='linear' slope='.14' intercept='-.04'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 
       --font-display: "Instrument Sans", system-ui, sans-serif;
       --font-text: "Instrument Sans", system-ui, sans-serif;
@@ -154,6 +168,94 @@
       background-color: var(--p-bg);
       border: 1px solid var(--line);
       border-radius: var(--r-md);
+    }
+
+    /* taste-skill backgrounds.css studio grounds: paper grain, topglow header rim, and deep lit dark cards */
+    .workspace-paper {
+      position: relative;
+      isolation: isolate;
+      background-color: var(--p-bg);
+      background-image:
+        radial-gradient(95% 420px at 50% 0%, rgba(44, 88, 119, 0.055), transparent 72%),
+        radial-gradient(50% 340px at 96% 0%, rgba(168, 121, 74, 0.055), transparent 70%),
+        var(--g-noise-mul);
+      background-blend-mode: normal, normal, multiply;
+    }
+
+    .header-topglow {
+      position: relative;
+    }
+
+    .header-topglow::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 4%, rgba(44, 88, 119, 0.42) 50%, transparent 96%);
+    }
+
+    .surface-deep {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      background-color: var(--p-inv-bg);
+      background-image:
+        radial-gradient(72% 85% at 50% 0%, rgba(44, 88, 119, 0.32), transparent 75%),
+        radial-gradient(52% 65% at 100% 100%, rgba(217, 204, 183, 0.12), transparent 72%),
+        linear-gradient(180deg, rgba(41, 49, 59, 0.55), var(--p-inv-bg) 72%),
+        var(--g-noise-scr);
+      background-blend-mode: normal, normal, normal, screen;
+    }
+
+    .surface-deep::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 8%, rgba(243, 241, 236, 0.3) 50%, transparent 92%);
+    }
+
+    .dg-stage {
+      position: relative;
+      border-radius: 0 0 var(--r-lg) var(--r-lg);
+      background-color: var(--p-bg);
+      overflow: hidden;
+    }
+
+    #ml-arch-diagram .dg-node[data-id="lr"],
+    #ml-arch-diagram .dg-node[data-id="knn"],
+    #ml-arch-diagram .dg-node[data-id="nb"] {
+      cursor: pointer;
+    }
+
+    #ml-arch-diagram[data-active-tab="lr"] .dg-node[data-id="lr"],
+    #ml-arch-diagram[data-active-tab="knn"] .dg-node[data-id="knn"],
+    #ml-arch-diagram[data-active-tab="nb"] .dg-node[data-id="nb"] {
+      border-color: rgba(44, 88, 119, 0.58);
+      box-shadow: 0 0 0 2px rgba(44, 88, 119, 0.16), var(--dg-shadow);
+    }
+
+    .stack-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background-color: var(--p-card);
+      border: 1px solid var(--line);
+      padding: 5px;
+    }
+
+    .stack-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     a[href],
@@ -680,12 +782,30 @@
             <span data-status-key="naive_bayes" class="font-mono text-xs text-muted-rail">Memeriksa</span>
           </li>
         </ul>
+
+        <div class="mt-4 pt-3.5 border-t border-hairline flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-muted-rail">Stack</span>
+          <div class="flex items-center gap-1.5" aria-label="Teknologi inti: Python, scikit-learn, FastAPI, SQLite">
+            <span class="stack-tile" title="Python">
+              <img src="vendor/taste/icons/python.svg" alt="Python" width="20" height="20" />
+            </span>
+            <span class="stack-tile" title="scikit-learn">
+              <img src="vendor/taste/icons/scikitlearn.svg" alt="scikit-learn" width="20" height="20" />
+            </span>
+            <span class="stack-tile" title="FastAPI">
+              <img src="vendor/taste/icons/fastapi.svg" alt="FastAPI" width="20" height="20" />
+            </span>
+            <span class="stack-tile" title="SQLite">
+              <img src="vendor/taste/icons/sqlite.svg" alt="SQLite" width="20" height="20" />
+            </span>
+          </div>
+        </div>
       </div>
     </aside>
 
     <!-- Main Workspace -->
-    <div class="flex-1 min-w-0 flex flex-col">
-      <header class="bg-linen border-b border-hairline px-5 lg:px-10 py-5">
+    <div class="workspace-paper flex-1 min-w-0 flex flex-col">
+      <header class="header-topglow bg-linen/90 border-b border-hairline px-5 lg:px-10 py-5">
         <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <h1 id="page-title" class="display-heading text-2xl sm:text-[28px] leading-tight text-ink">
@@ -1138,6 +1258,19 @@
 
           <!-- MENU 5: EVALUASI MODEL -->
           <section id="panel-evaluation" data-panel="evaluation" class="hidden space-y-6">
+            <div class="app-card overflow-hidden">
+              <div class="px-6 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <h2 class="display-heading text-base text-ink">Arsitektur 3 Pipeline Machine Learning</h2>
+                  <p class="text-[13px] text-muted mt-0.5">Aliran dataset Kaggle bebas data leakage menuju 3 model terlatih. Gunakan tab di bawah atau klik node model pada diagram untuk berpindah evaluasi.</p>
+                </div>
+                <span class="font-mono text-xs text-muted shrink-0">3 Split · 80:20 · 70:30 · 60:40</span>
+              </div>
+              <div class="panel dg-stage" style="--p-h: 248px;">
+                <div id="ml-arch-diagram" class="dg" data-active-tab="lr"></div>
+              </div>
+            </div>
+
             <div class="app-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div id="eval-tablist" class="m-tabs flex flex-wrap gap-1" role="tablist" aria-label="Pilih algoritma evaluasi">
                 <span class="m-tab-ind" aria-hidden="true"></span>
@@ -1262,6 +1395,7 @@
     </div>
   </div>
 
+  <script type="module" src="vendor/taste/diagrams/diagram.js"></script>
   <script defer src="js/static-engine.js"></script>
   <script defer src="js/evaluation.js"></script>
   <script defer src="js/main.js"></script>

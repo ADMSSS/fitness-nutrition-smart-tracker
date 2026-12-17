@@ -507,6 +507,43 @@
     clearFormValidation(LR_RULES, 'lr-error-summary');
   }
 
+  const rollAnimationFrames = new WeakMap();
+
+  function animateNumericReadout(el, duration = 520) {
+    if (!el) return;
+    const rawVal = Number(el.dataset.rollValue);
+    if (!Number.isFinite(rawVal)) return;
+    const digits = Number(el.dataset.rollDigits ?? 2);
+    const suffix = el.dataset.rollSuffix || '';
+    const finalText = `${formatNumber(rawVal, digits)}${suffix}`;
+
+    const prevRaf = rollAnimationFrames.get(el);
+    if (prevRaf) cancelAnimationFrame(prevRaf);
+
+    if (reducedMotionQuery.matches) {
+      el.textContent = finalText;
+      return;
+    }
+
+    const dur = Math.max(1, duration);
+    el.textContent = `${formatNumber(0, digits)}${suffix}`;
+    let startTime = null;
+    const step = (now) => {
+      if (!el.isConnected) return;
+      if (startTime === null) startTime = now;
+      const progress = Math.max(0, Math.min(1, (now - startTime) / dur));
+      const eased = 1 - (1 - progress) ** 3;
+      if (progress >= 1) {
+        el.textContent = finalText;
+        rollAnimationFrames.delete(el);
+        return;
+      }
+      el.textContent = `${formatNumber(rawVal * eased, digits)}${suffix}`;
+      rollAnimationFrames.set(el, requestAnimationFrame(step));
+    };
+    rollAnimationFrames.set(el, requestAnimationFrame(step));
+  }
+
   function renderCaloriesResult(data, historyId) {
     const intensityStyle =
       data.intensity_category === 'Intensitas Tinggi'
@@ -515,11 +552,19 @@
           ? 'bg-harbour-50 text-harbour-700 border-harbour-700/25'
           : 'bg-linen text-ink border-hairline';
 
+    const formattedCal = formatNumber(data.predicted_calories, 2);
+
     return `
-      <div class="rounded-xl bg-ink text-linen p-6">
+      <div class="surface-deep rounded-xl text-linen p-6">
         <p class="text-[13px] font-medium text-muted-inv">Perkiraan Kalori Terbakar</p>
         <div class="mt-2.5 flex items-baseline gap-2.5">
-          <span class="font-mono text-4xl font-medium tabular-nums">${escapeHtml(formatNumber(data.predicted_calories, 2))}</span>
+          <span class="sr-only">${escapeHtml(formattedCal)}</span>
+          <span
+            aria-hidden="true"
+            class="font-mono text-4xl font-medium tabular-nums"
+            data-roll-value="${escapeHtml(Number(data.predicted_calories))}"
+            data-roll-digits="2"
+          >${escapeHtml(formattedCal)}</span>
           <span class="text-base text-muted-inv">kkal</span>
         </div>
         <div class="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-inv">
@@ -565,6 +610,7 @@
     try {
       const res = await apiRequest('/api/predict/calories', { method: 'POST', body: JSON.stringify(payload) });
       container.innerHTML = renderCaloriesResult(res.data, res.history_id);
+      animateNumericReadout(container.querySelector('[data-roll-value]'));
       refreshHealthStatus();
     } catch (err) {
       container.innerHTML = renderErrorBox(
@@ -995,6 +1041,7 @@
   // ---- Menu 5: Evaluation Dashboard ----
 
   function switchEvalTab(tabKey, { animate = true } = {}) {
+    const changed = state.activeEvalTab !== tabKey;
     state.activeEvalTab = tabKey;
     let activeBtn = null;
     document.querySelectorAll('.eval-tab').forEach((btn) => {
@@ -1006,10 +1053,20 @@
     const evalGroup = document.getElementById('eval-tablist');
     if (evalGroup && activeBtn) syncTabIndicator(evalGroup, activeBtn, { animate });
 
+    const archDiagram = document.getElementById('ml-arch-diagram');
+    if (archDiagram) archDiagram.dataset.activeTab = tabKey;
+
     ['lr', 'knn', 'nb'].forEach((key) => {
       const pane = document.getElementById(`eval-pane-${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tabKey);
     });
+
+    if (animate && changed) {
+      const activePane = document.getElementById(`eval-pane-${tabKey}`);
+      if (activePane) {
+        animateNumericReadout(activePane.querySelector('[data-roll-value]'), 460);
+      }
+    }
   }
 
   async function loadMetrics() {
@@ -1029,6 +1086,7 @@
 
       if (!res.available || !res.metrics) {
         tsEl.textContent = '';
+        window.FitnessEvalRenderer?.mountArchitectureDiagram(null);
         emptyEl.innerHTML = `
           <div class="app-card border-amber-400 p-6 space-y-2.5">
             <h2 class="display-heading text-base text-ink">Metrik Evaluasi Belum Tersedia</h2>
@@ -1185,6 +1243,14 @@
     });
 
     document.getElementById('btn-reload-metrics')?.addEventListener('click', loadMetrics);
+    document.getElementById('ml-arch-diagram')?.addEventListener('click', (event) => {
+      const node = event.target.closest('.dg-node[data-id]');
+      if (!node) return;
+      const targetTab = node.dataset.id;
+      if (targetTab === 'lr' || targetTab === 'knn' || targetTab === 'nb') {
+        switchEvalTab(targetTab);
+      }
+    });
     document.getElementById('eval-panes-wrapper')?.addEventListener('click', (event) => {
       const zoomBtn = event.target.closest('[data-zoom-src]');
       if (!zoomBtn) return;
