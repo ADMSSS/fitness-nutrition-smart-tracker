@@ -7,28 +7,29 @@
     calories: {
       title: 'Prediksi Kalori Terbakar',
       subtitle: 'Hitung perkiraan kalori latihan dari 7 parameter fisik dengan Multiple Linear Regression.',
-      pipeline: 'StandardScaler · LinearRegression',
     },
     knn: {
       title: 'Pencari Menu & Nutrisi',
       subtitle: 'Klasifikasi kategori diet (KNeighborsClassifier) dan pencarian 5 menu terdekat berdasarkan jarak Euclidean.',
-      pipeline: 'MinMaxScaler · KNN (Euclidean)',
     },
     'naive-bayes': {
       title: 'Klasifikasi Resep',
       subtitle: 'Prediksi kategori diet dan probabilitas tiap kelas dari teks nama masakan serta daftar bahan.',
-      pipeline: 'TF-IDF 3.000 · Naive Bayes',
     },
     history: {
       title: 'Riwayat Aktivitas',
       subtitle: 'Daftar prediksi dari ketiga algoritma, lengkap dengan filter per modul dan tombol hapus.',
-      pipeline: 'Riwayat · SQLite / Browser',
     },
     evaluation: {
       title: 'Evaluasi Model',
       subtitle: 'Perbandingan 3 skenario split (80:20, 70:30, 60:40), tuning nilai K, dan grafik evaluasi.',
-      pipeline: 'Split 80:20 · 70:30 · 60:40',
     },
+  };
+
+  const MODULE_TO_MENU = {
+    'Linear Regression': 'calories',
+    KNN: 'knn',
+    'Naive Bayes': 'naive-bayes',
   };
 
   const LR_RULES = [
@@ -107,39 +108,37 @@
   }
 
   function categoryBadgeClass(category) {
-    const map = {
-      'High-Protein': 'bg-positive-50 text-positive-700 border-positive-700/25',
-      'Low-Carb': 'bg-harbour-50 text-harbour-700 border-harbour-700/25',
-      'High-Calorie': 'bg-negative-50 text-negative-700 border-negative-700/25',
-      Balanced: 'bg-linen text-ink border-hairline',
-    };
-    return map[category] || 'bg-linen text-ink border-hairline';
+    if (category === 'High-Protein') return 'cat-badge--accent';
+    if (category === 'High-Calorie') return 'cat-badge--warm';
+    return 'cat-badge--neutral';
   }
 
   function moduleBadgeClass(moduleName) {
-    const map = {
-      'Linear Regression': 'bg-negative-50 text-negative-700 border-negative-700/25',
-      KNN: 'bg-harbour-50 text-harbour-700 border-harbour-700/25',
-      'Naive Bayes': 'bg-linen text-ink border-hairline',
-    };
-    return map[moduleName] || 'bg-linen text-ink border-hairline';
+    if (moduleName === 'Linear Regression') return 'cat-badge--warm';
+    if (moduleName === 'KNN') return 'cat-badge--accent';
+    return 'cat-badge--neutral';
   }
 
   function renderLoadingBox(message) {
     return `
-      <div class="app-inset p-4 text-sm text-ink flex items-center gap-3">
-        <span class="inline-block w-4 h-4 rounded-full border-2 border-harbour-700 border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>
+      <div class="loading-box">
+        <span class="spinner" aria-hidden="true"></span>
         <span>${escapeHtml(message)}</span>
       </div>
     `;
   }
 
-  function renderErrorBox(title, detail, hint = '') {
+  function renderErrorBox(title, detail, { hint = '', retryAction = '', retryLabel = 'Coba Lagi' } = {}) {
     return `
-      <div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900 space-y-1.5" role="alert">
-        <p class="font-medium">${escapeHtml(title)}</p>
-        <p class="text-red-900">${escapeHtml(detail)}</p>
-        ${hint ? `<p class="text-xs font-mono bg-card border border-red-200 rounded-lg px-2.5 py-1.5 text-red-900 mt-2">${escapeHtml(hint)}</p>` : ''}
+      <div class="alert-box" role="alert">
+        <p class="alert-title">${escapeHtml(title)}</p>
+        <p>${escapeHtml(detail)}</p>
+        ${hint ? `<p><code class="code-cmd">${escapeHtml(hint)}</code></p>` : ''}
+        ${
+          retryAction
+            ? `<div class="action-row"><button type="button" data-retry-action="${escapeHtml(retryAction)}" class="btn-secondary">${escapeHtml(retryLabel)}</button></div>`
+            : ''
+        }
       </div>
     `;
   }
@@ -153,11 +152,9 @@
     if (message) {
       input.setAttribute('aria-invalid', 'true');
       errEl.textContent = message;
-      errEl.classList.remove('hidden');
     } else {
       input.removeAttribute('aria-invalid');
       errEl.textContent = '';
-      errEl.classList.add('hidden');
     }
   }
 
@@ -189,7 +186,6 @@
     const el = document.getElementById(summaryId);
     if (!el) return;
     if (!errors || errors.length === 0) {
-      el.classList.add('hidden');
       el.innerHTML = '';
       delete el.dataset.errSig;
       return;
@@ -201,20 +197,21 @@
     const items = errors
       .map(
         (err) =>
-          `<li><a href="#${escapeHtml(err.id)}" data-focus-field="${escapeHtml(err.id)}" class="m-link text-red-900 hover:text-red-950">${escapeHtml(err.message)}</a></li>`
+          `<li><a href="#${escapeHtml(err.id)}" data-focus-field="${escapeHtml(err.id)}" class="alert-link">${escapeHtml(err.message)}</a></li>`
       )
       .join('');
-    el.className = 'mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-[13px] text-red-900 space-y-1.5';
     el.innerHTML = `
-      <p class="font-medium text-sm">Periksa kembali input berikut (${errors.length} kolom):</p>
-      <ul class="list-disc list-inside space-y-1">${items}</ul>
+      <div class="alert-box">
+        <p class="alert-title">Periksa kembali input berikut (${errors.length} kolom):</p>
+        <ul class="alert-list">${items}</ul>
+      </div>
     `;
     if (focus) el.focus();
   }
 
   function refreshOpenErrorSummary(rules, summaryId) {
     const el = document.getElementById(summaryId);
-    if (!el || el.classList.contains('hidden')) return;
+    if (!el || !el.firstElementChild) return;
     const remaining = rules.map(validateNumericRule).filter(Boolean);
     renderErrorSummary(summaryId, remaining, { focus: false });
   }
@@ -279,44 +276,78 @@
     return desktopMediaQuery.matches;
   }
 
+  function syncScrollLock() {
+    const lightboxOpen = !document.getElementById('chart-lightbox')?.classList.contains('hidden');
+    const confirmOpen = !document.getElementById('confirm-modal')?.classList.contains('hidden');
+    const drawerOpen = !isDesktopViewport() && document.getElementById('sidebar-drawer')?.classList.contains('is-open');
+    document.body.classList.toggle('modal-open', Boolean(lightboxOpen || confirmOpen || drawerOpen));
+  }
+
   function syncDrawerInert() {
     const drawer = document.getElementById('sidebar-drawer');
     const backdrop = document.getElementById('sidebar-backdrop');
     const menuBtn = document.getElementById('mobile-menu-btn');
+    const workspace = document.getElementById('workspace-region');
+    const mobileBar = document.getElementById('mobile-bar');
     if (!drawer || !menuBtn) return;
 
     if (isDesktopViewport()) {
+      drawer.classList.remove('is-open');
       drawer.inert = false;
       drawer.removeAttribute('aria-hidden');
+      drawer.removeAttribute('role');
+      drawer.removeAttribute('aria-modal');
       backdrop?.classList.add('hidden');
       menuBtn.setAttribute('aria-expanded', 'false');
+      if (workspace) workspace.inert = false;
+      if (mobileBar) mobileBar.inert = false;
     } else {
-      const isOpen = !drawer.classList.contains('-translate-x-full');
+      const isOpen = drawer.classList.contains('is-open');
       drawer.inert = !isOpen;
       drawer.setAttribute('aria-hidden', String(!isOpen));
+      if (isOpen) {
+        drawer.setAttribute('role', 'dialog');
+        drawer.setAttribute('aria-modal', 'true');
+      } else {
+        drawer.removeAttribute('role');
+        drawer.removeAttribute('aria-modal');
+      }
+      if (workspace) workspace.inert = isOpen;
+      if (mobileBar) mobileBar.inert = isOpen;
     }
+    syncScrollLock();
   }
 
-  function setDrawerOpen(isOpen, { restoreFocus = false } = {}) {
+  function setDrawerOpen(isOpen, { restoreFocus = false, focusTarget = null } = {}) {
     const drawer = document.getElementById('sidebar-drawer');
     const backdrop = document.getElementById('sidebar-backdrop');
     const menuBtn = document.getElementById('mobile-menu-btn');
+    const workspace = document.getElementById('workspace-region');
+    const mobileBar = document.getElementById('mobile-bar');
     if (!drawer || !backdrop || !menuBtn) return;
 
-    const wasOpen = !drawer.classList.contains('-translate-x-full');
+    const wasOpen = drawer.classList.contains('is-open');
+    if (!isOpen) {
+      if (workspace) workspace.inert = false;
+      if (mobileBar) mobileBar.inert = false;
+      if (drawer.contains(document.activeElement)) {
+        if (focusTarget) focusTarget.focus();
+        else if (restoreFocus && wasOpen && !isDesktopViewport()) menuBtn.focus();
+        else document.activeElement.blur();
+      }
+    }
+
     menuBtn.setAttribute('aria-expanded', String(isOpen));
-    drawer.classList.toggle('-translate-x-full', !isOpen);
+    drawer.classList.toggle('is-open', isOpen);
     backdrop.classList.toggle('hidden', !isOpen);
     syncDrawerInert();
 
     if (isOpen) {
       document.getElementById('mobile-close-btn')?.focus();
-    } else if (restoreFocus && wasOpen && !isDesktopViewport()) {
-      menuBtn.focus();
     }
   }
 
-  // ---- Sliding Tab Indicator (taste-skill FLIP motion) ----
+  // ---- Sliding Tab Indicator (MOTION 1: only animates on user selection) ----
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const tabIndicatorRects = new WeakMap();
@@ -393,16 +424,22 @@
 
   function switchMenu(menuKey) {
     if (!MENU_META[menuKey]) return;
+    const prevPanel = document.querySelector(`[data-panel="${state.activeMenu}"]`);
+    const focusWasInsidePrevPanel = Boolean(prevPanel && prevPanel.contains(document.activeElement));
+    const mainEl = document.getElementById('main-content');
+    const drawerEl = document.getElementById('sidebar-drawer');
+    const closedFromMobileDrawer = !isDesktopViewport() && drawerEl?.classList.contains('is-open');
+
     state.activeMenu = menuKey;
 
+    if (closedFromMobileDrawer) {
+      setDrawerOpen(false, { focusTarget: mainEl });
+    } else {
+      setDrawerOpen(false);
+    }
+
     document.querySelectorAll('[data-panel]').forEach((panel) => {
-      const isTarget = panel.dataset.panel === menuKey;
-      panel.classList.toggle('hidden', !isTarget);
-      if (isTarget) {
-        panel.classList.remove('panel-enter');
-        void panel.offsetWidth;
-        panel.classList.add('panel-enter');
-      }
+      panel.classList.toggle('hidden', panel.dataset.panel !== menuKey);
     });
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       if (btn.dataset.menu === menuKey) {
@@ -414,18 +451,9 @@
 
     document.getElementById('page-title').textContent = MENU_META[menuKey].title;
     document.getElementById('page-subtitle').textContent = MENU_META[menuKey].subtitle;
-    const pipelineTag = document.getElementById('page-pipeline-tag');
-    if (pipelineTag) {
-      pipelineTag.textContent =
-        menuKey === 'history'
-          ? `Riwayat · ${isStaticMode() ? 'Penyimpanan Browser' : 'Database SQLite'}`
-          : MENU_META[menuKey].pipeline;
-    }
 
-    const closedFromMobileDrawer = !isDesktopViewport() && !document.getElementById('sidebar-drawer')?.classList.contains('-translate-x-full');
-    setDrawerOpen(false);
-    if (closedFromMobileDrawer) {
-      document.getElementById('main-content')?.focus();
+    if (focusWasInsidePrevPanel && !closedFromMobileDrawer) {
+      mainEl?.focus();
     }
 
     if (menuKey === 'history') {
@@ -438,7 +466,7 @@
     }
   }
 
-  // ---- Health & Counts ----
+  // ---- Health, Runtime Storage Labels & Counts ----
 
   function updateHistoryCountsUI(summary) {
     if (!summary) return;
@@ -462,13 +490,24 @@
     }
   }
 
-  async function refreshHealthStatus() {
-    const statusList = document.getElementById('sidebar-model-status');
-    const warningBanner = document.getElementById('model-warning-banner');
+  function syncStorageLabels() {
     const storageCaption = document.getElementById('sidebar-storage-caption');
     if (storageCaption) {
       storageCaption.textContent = isStaticMode() ? 'Penyimpanan Browser' : 'Database SQLite';
     }
+    const footerStorage = document.getElementById('footer-storage-mode');
+    if (footerStorage) {
+      footerStorage.textContent = isStaticMode()
+        ? 'Mode penyimpanan: Penyimpanan browser lokal (GitHub Pages)'
+        : 'Mode penyimpanan: Database SQLite lokal';
+    }
+  }
+
+  async function refreshHealthStatus() {
+    const statusList = document.getElementById('sidebar-model-status');
+    const warningBanner = document.getElementById('model-warning-banner');
+    syncStorageLabels();
+    if (!statusList) return;
 
     try {
       const res = await apiRequest('/api/health');
@@ -478,16 +517,14 @@
         const el = statusList.querySelector(`[data-status-key="${safeKey}"]`);
         if (!el) return;
         el.textContent = info.ready ? 'Siap' : 'Belum dilatih';
-        el.className = info.ready
-          ? 'font-mono text-xs px-2 py-0.5 rounded bg-harbour-50 text-harbour-700 border border-harbour-700/20'
-          : 'font-mono text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300';
+        el.className = info.ready ? 'status-chip status-chip--ready' : 'status-chip status-chip--warn';
       });
       if (warningBanner) warningBanner.classList.toggle('hidden', Boolean(res.models?.all_ready));
       updateHistoryCountsUI(res.history);
     } catch {
       statusList.querySelectorAll('[data-status-key]').forEach((el) => {
         el.textContent = 'Offline';
-        el.className = 'font-mono text-xs px-2 py-0.5 rounded bg-red-100 text-red-900 border border-red-200';
+        el.className = 'status-chip status-chip--error';
       });
     }
   }
@@ -507,79 +544,34 @@
     clearFormValidation(LR_RULES, 'lr-error-summary');
   }
 
-  const rollAnimationFrames = new WeakMap();
-
-  function animateNumericReadout(el, duration = 520) {
-    if (!el) return;
-    const rawVal = Number(el.dataset.rollValue);
-    if (!Number.isFinite(rawVal)) return;
-    const digits = Number(el.dataset.rollDigits ?? 2);
-    const suffix = el.dataset.rollSuffix || '';
-    const finalText = `${formatNumber(rawVal, digits)}${suffix}`;
-
-    const prevRaf = rollAnimationFrames.get(el);
-    if (prevRaf) cancelAnimationFrame(prevRaf);
-
-    if (reducedMotionQuery.matches) {
-      el.textContent = finalText;
-      return;
-    }
-
-    const dur = Math.max(1, duration);
-    el.textContent = `${formatNumber(0, digits)}${suffix}`;
-    let startTime = null;
-    const step = (now) => {
-      if (!el.isConnected) return;
-      if (startTime === null) startTime = now;
-      const progress = Math.max(0, Math.min(1, (now - startTime) / dur));
-      const eased = 1 - (1 - progress) ** 3;
-      if (progress >= 1) {
-        el.textContent = finalText;
-        rollAnimationFrames.delete(el);
-        return;
-      }
-      el.textContent = `${formatNumber(rawVal * eased, digits)}${suffix}`;
-      rollAnimationFrames.set(el, requestAnimationFrame(step));
-    };
-    rollAnimationFrames.set(el, requestAnimationFrame(step));
-  }
-
   function renderCaloriesResult(data, historyId) {
-    const intensityStyle =
+    const intensityClass =
       data.intensity_category === 'Intensitas Tinggi'
-        ? 'bg-negative-50 text-negative-700 border-negative-700/25'
+        ? 'cat-badge--warm'
         : data.intensity_category === 'Intensitas Sedang'
-          ? 'bg-harbour-50 text-harbour-700 border-harbour-700/25'
-          : 'bg-linen text-ink border-hairline';
-
-    const formattedCal = formatNumber(data.predicted_calories, 2);
+          ? 'cat-badge--accent'
+          : 'cat-badge--neutral';
 
     return `
-      <div class="surface-deep rounded-xl text-linen p-6">
-        <p class="text-[13px] font-medium text-muted-inv">Perkiraan Kalori Terbakar</p>
-        <div class="mt-2.5 flex items-baseline gap-2.5">
-          <span class="sr-only">${escapeHtml(formattedCal)}</span>
-          <span
-            aria-hidden="true"
-            class="font-mono text-4xl font-medium tabular-nums"
-            data-roll-value="${escapeHtml(Number(data.predicted_calories))}"
-            data-roll-digits="2"
-          >${escapeHtml(formattedCal)}</span>
-          <span class="text-base text-muted-inv">kkal</span>
+      <div class="stack-md">
+        <div class="focal-result">
+          <p class="focal-label">Perkiraan Kalori Terbakar</p>
+          <div class="focal-figure-row">
+            <span class="focal-figure">${escapeHtml(formatNumber(data.predicted_calories, 2))}</span>
+            <span class="focal-unit">kkal</span>
+          </div>
+          <div class="focal-meta">
+            <span>Laju: <strong class="font-mono-num">${escapeHtml(formatNumber(data.calories_per_minute, 2))} kkal/menit</strong></span>
+            <span>Tercatat di ${escapeHtml(storageLabel())} (<span class="font-mono-num">#${escapeHtml(historyId)}</span>)</span>
+          </div>
         </div>
-        <div class="mt-5 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-inv">
-          <span>Laju: <strong class="font-mono font-medium text-linen">${escapeHtml(formatNumber(data.calories_per_minute, 2))} kkal/menit</strong></span>
-          <span>Tercatat di ${escapeHtml(storageLabel())} (#${escapeHtml(historyId)})</span>
+        <div class="app-inset stack-sm">
+          <div class="status-row">
+            <span class="text-sm text-muted">Kategori Intensitas</span>
+            <span class="cat-badge ${intensityClass}">${escapeHtml(data.intensity_category)}</span>
+          </div>
+          <p class="text-sm">${escapeHtml(data.intensity_description)}</p>
         </div>
-      </div>
-      <div class="mt-4 app-inset p-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[13px] font-medium text-muted">Kategori Intensitas</span>
-          <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-xs font-medium ${intensityStyle}">
-            ${escapeHtml(data.intensity_category)}
-          </span>
-        </div>
-        <p class="text-[13px] leading-relaxed text-ink">${escapeHtml(data.intensity_description)}</p>
       </div>
     `;
   }
@@ -610,14 +602,11 @@
     try {
       const res = await apiRequest('/api/predict/calories', { method: 'POST', body: JSON.stringify(payload) });
       container.innerHTML = renderCaloriesResult(res.data, res.history_id);
-      animateNumericReadout(container.querySelector('[data-roll-value]'));
       refreshHealthStatus();
     } catch (err) {
-      container.innerHTML = renderErrorBox(
-        'Gagal memprediksi kalori',
-        err.message,
-        err.status === 503 ? 'python ml/train_all_models.py' : ''
-      );
+      container.innerHTML = renderErrorBox('Gagal memprediksi kalori', err.message, {
+        hint: err.status === 503 ? 'python ml/train_all_models.py' : '',
+      });
     } finally {
       submitBtn.disabled = false;
     }
@@ -639,12 +628,12 @@
   }
 
   function renderKNNResult(data, historyId) {
-    const voteChips = (data.probabilities || [])
+    const voteRows = (data.probabilities || [])
       .map(
         (item) => `
-          <div class="flex items-center justify-between text-[13px] py-2">
-            <span class="text-ink font-medium">${escapeHtml(item.category)}</span>
-            <span class="font-mono font-medium text-ink tabular-nums">${escapeHtml(formatNumber(item.percentage, 1))}%</span>
+          <div class="vote-row">
+            <span><strong>${escapeHtml(item.category)}</strong></span>
+            <span class="font-mono-num">${escapeHtml(formatNumber(item.percentage, 1))}%</span>
           </div>
         `
       )
@@ -653,72 +642,71 @@
     const rowsHtml = (data.recommendations || [])
       .map(
         (rec) => `
-          <tr class="border-t border-hairline hover:bg-linen/70">
-            <td class="px-5 py-3.5 font-mono text-[13px] text-muted">#${escapeHtml(rec.rank)}</td>
-            <td class="px-5 py-3.5">
-              <p class="text-sm font-medium text-ink capitalize">${escapeHtml(rec.name)}</p>
-              ${rec.ingredients ? `<p class="text-xs text-muted mt-0.5 line-clamp-1">${escapeHtml(rec.ingredients)}</p>` : ''}
+          <tr>
+            <td class="font-mono-num text-muted col-nowrap">#${escapeHtml(rec.rank)}</td>
+            <td>
+              <p class="recipe-title">${escapeHtml(rec.name)}</p>
+              ${rec.ingredients ? `<p class="recipe-ing">${escapeHtml(rec.ingredients)}</p>` : ''}
             </td>
-            <td class="px-5 py-3.5">
-              <span class="inline-flex px-2.5 py-0.5 rounded-md border text-xs font-medium ${categoryBadgeClass(rec.diet_category)}">
-                ${escapeHtml(rec.diet_category)}
-              </span>
+            <td class="col-nowrap">
+              <span class="cat-badge ${categoryBadgeClass(rec.diet_category)}">${escapeHtml(rec.diet_category)}</span>
             </td>
-            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.calories, 1))}</td>
-            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.protein, 1))}%</td>
-            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.carbs, 1))}%</td>
-            <td class="px-3 py-3.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(rec.fat, 1))}%</td>
-            <td class="px-5 py-3.5 text-right font-mono text-[13px] font-medium text-harbour-700 tabular-nums">${escapeHtml(formatNumber(rec.euclidean_distance, 4))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(rec.calories, 1))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(rec.protein, 1))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber(rec.carbs, 1))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber(rec.fat, 1))}%</td>
+            <td class="col-num val-pos">${escapeHtml(formatNumber(rec.euclidean_distance, 4))}</td>
           </tr>
         `
       )
       .join('');
 
     return `
-      <div class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
-          <div class="lg:col-span-5 bg-card p-6 flex flex-col justify-between">
-            <div>
-              <p class="text-[13px] font-medium text-muted">Kategori Diet (KNN, K = ${escapeHtml(data.k_neighbors)})</p>
-              <div class="mt-3">
-                <span class="inline-flex items-center px-3 py-1.5 rounded-md border text-base font-medium ${categoryBadgeClass(data.predicted_category)}">
+      <div class="section-stack">
+        <div class="knn-summary-grid">
+          <div class="knn-summary-cell">
+            <div class="stack-sm">
+              <p class="text-sm text-muted">Kategori Diet (KNN, K = <span class="font-mono-num">${escapeHtml(data.k_neighbors)}</span>)</p>
+              <div>
+                <span class="cat-badge cat-badge--lg ${categoryBadgeClass(data.predicted_category)}">
                   ${escapeHtml(data.predicted_category)}
                 </span>
               </div>
-              <p class="mt-3 text-[13px] text-muted">
+              <p class="text-xs text-muted">
                 Klasifikasi dihitung menggunakan jarak Euclidean pada 7 fitur hasil MinMaxScaler.
               </p>
             </div>
-            <p class="mt-4 pt-3 border-t border-hairline text-xs text-muted">
-              Tercatat di ${escapeHtml(storageLabel())} (#${escapeHtml(historyId)})
+            <p class="text-xs text-muted" style="padding-top:12px;border-top:1px solid var(--line);">
+              Tercatat di ${escapeHtml(storageLabel())} (<span class="font-mono-num">#${escapeHtml(historyId)}</span>)
             </p>
           </div>
-          <div class="lg:col-span-7 bg-card p-6">
-            <p class="text-[13px] font-medium text-muted mb-2">Proporsi Voting Tetangga Terdekat</p>
-            <div class="divide-y divide-hairline">${voteChips || '<p class="text-xs text-muted">Tidak ada rincian voting.</p>'}</div>
+          <div class="knn-summary-cell">
+            <div>
+              <p class="text-sm text-muted" style="margin-bottom:8px;">Proporsi Voting Tetangga Terdekat</p>
+              <div class="vote-list">${voteRows || '<p class="text-xs text-muted">Tidak ada rincian voting.</p>'}</div>
+            </div>
           </div>
         </div>
 
-        <div class="app-card overflow-hidden">
-          <div class="px-6 py-4 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+        <div class="app-card app-card--clipped">
+          <div class="card-head">
             <div>
-              <h2 class="display-heading text-base text-ink">5 Rekomendasi Menu Terdekat</h2>
-              <p class="text-[13px] text-muted mt-0.5">Urutan dari jarak Euclidean terkecil terhadap target makronutrisi Anda.</p>
+              <h2 class="display-heading card-title--sm">5 Rekomendasi Menu Terdekat</h2>
+              <p class="card-desc">Diurutkan dari jarak Euclidean terkecil terhadap target makronutrisi Anda.</p>
             </div>
-            <span class="font-mono text-xs text-muted">NearestNeighbors(n=5)</span>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-linen text-[13px] text-muted">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <th scope="col" class="px-5 py-3 font-medium">Rank</th>
-                  <th scope="col" class="px-5 py-3 font-medium">Nama Menu</th>
-                  <th scope="col" class="px-5 py-3 font-medium">Kategori</th>
-                  <th scope="col" class="px-3 py-3 text-right font-medium">Kalori</th>
-                  <th scope="col" class="px-3 py-3 text-right font-medium">Protein</th>
-                  <th scope="col" class="px-3 py-3 text-right font-medium">Karbo</th>
-                  <th scope="col" class="px-3 py-3 text-right font-medium">Lemak</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">Jarak Euclidean</th>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Nama Menu</th>
+                  <th scope="col">Kategori</th>
+                  <th scope="col" class="col-num">Kalori</th>
+                  <th scope="col" class="col-num">Protein</th>
+                  <th scope="col" class="col-num">Karbo</th>
+                  <th scope="col" class="col-num">Lemak</th>
+                  <th scope="col" class="col-num">Jarak Euclidean</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -752,11 +740,9 @@
       container.innerHTML = renderKNNResult(res.data, res.history_id);
       refreshHealthStatus();
     } catch (err) {
-      container.innerHTML = renderErrorBox(
-        'Gagal menjalankan pencarian KNN',
-        err.message,
-        err.status === 503 ? 'python ml/train_all_models.py' : ''
-      );
+      container.innerHTML = renderErrorBox('Gagal menjalankan pencarian KNN', err.message, {
+        hint: err.status === 503 ? 'python ml/train_all_models.py' : '',
+      });
     } finally {
       submitBtn.disabled = false;
     }
@@ -775,16 +761,17 @@
     const barsHtml = (data.probabilities || [])
       .map((item) => {
         const isWinner = item.category === data.predicted_category;
-        const pct = Number(item.percentage) || 0;
-        const width = Math.max(2, Math.min(100, pct));
+        const rawPct = Number(item.percentage);
+        const pct = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
+        const width = Math.max(2, pct);
         return `
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-[13px]">
-              <span class="${isWinner ? 'font-medium text-ink' : 'text-muted'}">${escapeHtml(item.category)}</span>
-              <span class="font-mono tabular-nums ${isWinner ? 'font-medium text-harbour-700' : 'text-muted'}">${escapeHtml(formatNumber(pct, 2))}%</span>
+          <div class="prob-item">
+            <div class="prob-head">
+              <span class="${isWinner ? '' : 'text-muted'}">${isWinner ? `<strong>${escapeHtml(item.category)}</strong>` : escapeHtml(item.category)}</span>
+              <span class="font-mono-num ${isWinner ? 'val-pos' : 'text-muted'}">${escapeHtml(formatNumber(pct, 2))}%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-stone overflow-hidden" role="progressbar" aria-valuenow="${escapeHtml(pct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Probabilitas ${escapeHtml(item.category)}">
-              <div class="h-full rounded-full ${isWinner ? 'bg-harbour-700' : 'bg-muted'}" style="width: ${width}%"></div>
+            <div class="prob-track" role="progressbar" aria-valuenow="${escapeHtml(pct)}" aria-valuetext="${escapeHtml(formatNumber(pct, 2))}%" aria-valuemin="0" aria-valuemax="100" aria-label="Probabilitas ${escapeHtml(item.category)}">
+              <div class="prob-fill ${isWinner ? 'prob-fill--winner' : ''}" style="width: ${width}%"></div>
             </div>
           </div>
         `;
@@ -796,40 +783,41 @@
         ? data.matched_tokens
             .map(
               (t) => `
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-linen border border-hairline font-mono text-xs text-ink">
-                  ${escapeHtml(t.token)} <span class="text-muted">${escapeHtml(formatNumber(t.tfidf, 2))}</span>
+                <span class="token-chip">
+                  <span>${escapeHtml(t.token)}</span>
+                  <span class="token-weight">${escapeHtml(formatNumber(t.tfidf, 2))}</span>
                 </span>
               `
             )
             .join('')
-        : '<p class="text-[13px] text-amber-900">Tidak ada kata yang cocok dengan kosakata TF-IDF. Coba gunakan nama bahan dalam bahasa Inggris.</p>';
+        : '<p class="text-sm text-muted">Tidak ada kata yang cocok dengan kosakata TF-IDF. Coba gunakan nama bahan dalam bahasa Inggris.</p>';
 
     return `
-      <div class="space-y-5">
-        <div class="app-inset p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p class="text-[13px] font-medium text-muted">Kategori Diet Prediksi</p>
-            <div class="mt-2">
-              <span class="inline-flex items-center px-3 py-1 rounded-md border text-base font-medium ${categoryBadgeClass(data.predicted_category)}">
+      <div class="stack-md">
+        <div class="app-inset status-row" style="flex-wrap:wrap;gap:14px;">
+          <div class="stack-sm" style="gap:6px;">
+            <p class="text-xs text-muted">Kategori Diet Prediksi</p>
+            <div>
+              <span class="cat-badge cat-badge--lg ${categoryBadgeClass(data.predicted_category)}">
                 ${escapeHtml(data.predicted_category)}
               </span>
             </div>
           </div>
-          <div class="text-right">
-            <p class="text-[13px] text-muted">Probabilitas Tertinggi</p>
-            <p class="font-mono text-2xl font-medium text-ink tabular-nums">${escapeHtml(formatNumber(data.confidence, 2))}%</p>
-            <p class="text-xs font-mono text-muted mt-0.5">${escapeHtml(data.model_variant)} · ${escapeHtml(storageLabel())} #${escapeHtml(historyId)}</p>
+          <div class="nb-confidence-col">
+            <p class="text-xs text-muted">Probabilitas Tertinggi</p>
+            <p class="font-mono-num" style="font-size:1.5rem;font-weight:500;">${escapeHtml(formatNumber(data.confidence, 2))}%</p>
+            <p class="text-xs text-muted">${escapeHtml(data.model_variant)}, ${escapeHtml(storageLabel())} <span class="font-mono-num">#${escapeHtml(historyId)}</span></p>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <p class="text-[13px] font-medium text-ink">Probabilitas Tiap Kelas</p>
-          <div class="space-y-3">${barsHtml}</div>
+        <div class="stack-sm">
+          <p class="form-legend">Probabilitas Tiap Kelas</p>
+          <div class="stack-sm">${barsHtml}</div>
         </div>
 
-        <div class="pt-4 border-t border-hairline space-y-2.5">
-          <p class="text-[13px] font-medium text-ink">Kata Kunci TF-IDF yang Cocok</p>
-          <div class="flex flex-wrap gap-1.5">${tokensHtml}</div>
+        <div class="stack-sm" style="padding-top:14px;border-top:1px solid var(--line);">
+          <p class="form-legend">Kata Kunci TF-IDF yang Cocok</p>
+          <div class="token-list">${tokensHtml}</div>
         </div>
       </div>
     `;
@@ -858,11 +846,9 @@
       container.innerHTML = renderNBResult(res.data, res.history_id);
       refreshHealthStatus();
     } catch (err) {
-      container.innerHTML = renderErrorBox(
-        'Gagal mengklasifikasi resep',
-        err.message,
-        err.status === 503 ? 'python ml/train_all_models.py' : ''
-      );
+      container.innerHTML = renderErrorBox('Gagal mengklasifikasi resep', err.message, {
+        hint: err.status === 503 ? 'python ml/train_all_models.py' : '',
+      });
     } finally {
       submitBtn.disabled = false;
     }
@@ -883,12 +869,57 @@
     loadHistory();
   }
 
+  function renderHistoryEmptyState() {
+    if (state.activeHistoryFilter) {
+      const targetMenu = MODULE_TO_MENU[state.activeHistoryFilter] || 'calories';
+      return `
+        <div class="empty-state">
+          <p class="display-heading empty-state-title">Belum ada catatan untuk modul ${escapeHtml(state.activeHistoryFilter)}</p>
+          <p class="empty-state-desc">
+            Filter aktif saat ini tidak memiliki baris riwayat. Jalankan prediksi di modul tersebut atau tampilkan seluruh catatan.
+          </p>
+          <div class="empty-state-actions">
+            <button type="button" data-empty-nav="${escapeHtml(targetMenu)}" class="btn-primary">
+              Buka Modul ${escapeHtml(state.activeHistoryFilter)}
+            </button>
+            <button type="button" data-empty-reset-filter class="btn-secondary">
+              Tampilkan Semua
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="empty-state">
+        <p class="display-heading empty-state-title">Belum ada catatan riwayat</p>
+        <p class="empty-state-desc">
+          Riwayat masih kosong di ${escapeHtml(storageLabel())}. Jalankan prediksi pada salah satu modul di bawah untuk menyimpan hasil pertama Anda.
+        </p>
+        <div class="empty-state-actions">
+          <button type="button" data-empty-nav="calories" class="btn-primary">Mulai Prediksi Kalori</button>
+          <button type="button" data-empty-nav="knn" class="btn-secondary">Cari Menu KNN</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function setHistoryFeedback(message, variant = 'info') {
+    const feedback = document.getElementById('history-feedback');
+    if (!feedback) return;
+    if (!message) {
+      feedback.innerHTML = '';
+      return;
+    }
+    const cls = variant === 'error' ? 'alert-box' : 'alert-box alert-box--info';
+    feedback.innerHTML = `<div class="${cls}">${escapeHtml(message)}</div>`;
+  }
+
   async function loadHistory({ preserveFeedback = false } = {}) {
     const seq = ++state.historyRequestSeq;
     const container = document.getElementById('history-content');
-    const feedback = document.getElementById('history-feedback');
-    if (!preserveFeedback) feedback.classList.add('hidden');
-    container.innerHTML = `<div class="p-6">${renderLoadingBox(`Mengambil riwayat dari ${storageLabel()}...`)}</div>`;
+    if (!preserveFeedback) setHistoryFeedback('');
+    container.innerHTML = `<div class="app-card--padded">${renderLoadingBox(`Mengambil riwayat dari ${storageLabel()}...`)}</div>`;
 
     try {
       const qs = state.activeHistoryFilter ? `?module=${encodeURIComponent(state.activeHistoryFilter)}` : '';
@@ -898,40 +929,29 @@
       updateHistoryCountsUI(res.summary);
       const rows = res.data || [];
       if (rows.length === 0) {
-        const emptyMsg = state.activeHistoryFilter
-          ? `Belum ada catatan untuk modul ${state.activeHistoryFilter}. Jalankan prediksi di modul tersebut agar tersimpan.`
-          : `Belum ada riwayat di ${storageLabel()}. Lakukan prediksi pada menu Kalori, KNN, atau Naive Bayes untuk mulai mencatat.`;
-        container.innerHTML = `
-          <div class="p-10 text-center space-y-2">
-            <p class="display-heading text-base text-ink">Belum ada catatan riwayat</p>
-            <p class="text-[13px] text-muted max-w-md mx-auto">${escapeHtml(emptyMsg)}</p>
-          </div>
-        `;
+        container.innerHTML = renderHistoryEmptyState();
         return;
       }
 
       const tbodyHtml = rows
         .map(
           (row) => `
-            <tr class="border-t border-hairline hover:bg-linen/70 align-top">
-              <td class="px-5 py-3.5 font-mono text-[13px] text-muted">#${escapeHtml(row.id)}</td>
-              <td class="px-5 py-3.5 font-mono text-[13px] text-ink whitespace-nowrap">${escapeHtml(row.created_at)}</td>
-              <td class="px-5 py-3.5 whitespace-nowrap">
-                <span class="inline-flex px-2.5 py-0.5 rounded-md border text-xs font-medium ${moduleBadgeClass(row.module)}">
-                  ${escapeHtml(row.module)}
-                </span>
+            <tr>
+              <td class="font-mono-num text-muted col-nowrap">#${escapeHtml(row.id)}</td>
+              <td class="font-mono-num col-nowrap">${escapeHtml(row.created_at)}</td>
+              <td class="col-nowrap">
+                <span class="cat-badge ${moduleBadgeClass(row.module)}">${escapeHtml(row.module)}</span>
               </td>
-              <td class="px-5 py-3.5 text-[13px] text-ink max-w-xs">${escapeHtml(row.input_summary)}</td>
-              <td class="px-5 py-3.5 text-[13px] font-medium text-ink">${escapeHtml(row.prediction_result)}</td>
-              <td class="px-5 py-3.5 text-[13px] text-muted max-w-xs">${escapeHtml(row.extra_info || '-')}</td>
-              <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <td class="col-limit">${escapeHtml(row.input_summary)}</td>
+              <td><strong>${escapeHtml(row.prediction_result)}</strong></td>
+              <td class="text-muted col-limit">${escapeHtml(row.extra_info || '-')}</td>
+              <td class="col-nowrap" style="text-align:right;">
                 <button
                   type="button"
                   data-delete-id="${escapeHtml(row.id)}"
-                  class="btn-danger min-h-[44px] px-3.5 py-1.5 text-xs"
-                >
-                  Hapus
-                </button>
+                  aria-label="Hapus riwayat #${escapeHtml(row.id)} (${escapeHtml(row.module)})"
+                  class="btn-danger"
+                >Hapus</button>
               </td>
             </tr>
           `
@@ -939,16 +959,16 @@
         .join('');
 
       container.innerHTML = `
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-linen text-[13px] text-muted">
+        <table class="data-table">
+          <thead>
             <tr>
-              <th scope="col" class="px-5 py-3 font-medium">ID</th>
-              <th scope="col" class="px-5 py-3 font-medium">Waktu (UTC)</th>
-              <th scope="col" class="px-5 py-3 font-medium">Modul</th>
-              <th scope="col" class="px-5 py-3 font-medium">Ringkasan Input</th>
-              <th scope="col" class="px-5 py-3 font-medium">Hasil Prediksi</th>
-              <th scope="col" class="px-5 py-3 font-medium">Catatan</th>
-              <th scope="col" class="px-5 py-3 text-right font-medium">Aksi</th>
+              <th scope="col">ID</th>
+              <th scope="col">Waktu (UTC)</th>
+              <th scope="col">Modul</th>
+              <th scope="col">Ringkasan Input</th>
+              <th scope="col">Hasil Prediksi</th>
+              <th scope="col">Catatan</th>
+              <th scope="col" style="text-align:right;">Aksi</th>
             </tr>
           </thead>
           <tbody>${tbodyHtml}</tbody>
@@ -956,7 +976,10 @@
       `;
     } catch (err) {
       if (seq !== state.historyRequestSeq) return;
-      container.innerHTML = `<div class="p-6">${renderErrorBox('Gagal memuat riwayat', err.message)}</div>`;
+      container.innerHTML = `<div class="app-card--padded">${renderErrorBox('Gagal memuat riwayat', err.message, {
+        retryAction: 'history',
+        retryLabel: 'Coba Muat Ulang',
+      })}</div>`;
     }
   }
 
@@ -965,13 +988,13 @@
     if (triggerBtn) triggerBtn.disabled = true;
     try {
       await apiRequest(`/api/history/${recordId}`, { method: 'DELETE' });
-      feedback.className = 'rounded-xl border border-harbour-700/25 bg-harbour-50 px-4 py-3 text-[13px] text-harbour-700 font-medium';
-      feedback.textContent = `Riwayat #${recordId} dihapus dari ${storageLabel()}.`;
+      setHistoryFeedback(`Riwayat #${recordId} dihapus dari ${storageLabel()}.`, 'info');
       await loadHistory({ preserveFeedback: true });
+      feedback?.focus();
     } catch (err) {
       if (triggerBtn) triggerBtn.disabled = false;
-      feedback.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-900';
-      feedback.textContent = `Gagal menghapus riwayat #${recordId}: ${err.message}`;
+      setHistoryFeedback(`Gagal menghapus riwayat #${recordId}: ${err.message}`, 'error');
+      feedback?.focus();
     }
   }
 
@@ -1010,17 +1033,25 @@
     state.lastFocusedElement = null;
   }
 
+  function setAppShellInert(isInert) {
+    const shell = document.getElementById('app-shell');
+    if (shell) shell.inert = isInert;
+    syncScrollLock();
+  }
+
   function openConfirmModal(description, onConfirm) {
     state.lastFocusedElement = document.activeElement;
     state.pendingConfirmAction = onConfirm;
     document.getElementById('confirm-modal-desc').textContent = description;
     document.getElementById('confirm-modal').classList.remove('hidden');
+    setAppShellInert(true);
     document.getElementById('confirm-cancel-btn').focus();
   }
 
   function closeConfirmModal() {
     document.getElementById('confirm-modal').classList.add('hidden');
     state.pendingConfirmAction = null;
+    setAppShellInert(false);
     restoreLastFocus();
   }
 
@@ -1029,19 +1060,18 @@
     const qs = state.activeHistoryFilter ? `?module=${encodeURIComponent(state.activeHistoryFilter)}` : '';
     try {
       const res = await apiRequest(`/api/history${qs}`, { method: 'DELETE' });
-      feedback.className = 'rounded-xl border border-harbour-700/25 bg-harbour-50 px-4 py-3 text-[13px] text-harbour-700 font-medium';
-      feedback.textContent = `${res.deleted_count} baris riwayat dihapus dari ${storageLabel()}.`;
+      setHistoryFeedback(`${res.deleted_count} baris riwayat dihapus dari ${storageLabel()}.`, 'info');
       await loadHistory({ preserveFeedback: true });
+      feedback?.focus();
     } catch (err) {
-      feedback.className = 'rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13px] text-red-900';
-      feedback.textContent = `Gagal menghapus riwayat: ${err.message}`;
+      setHistoryFeedback(`Gagal menghapus riwayat: ${err.message}`, 'error');
+      feedback?.focus();
     }
   }
 
   // ---- Menu 5: Evaluation Dashboard ----
 
-  function switchEvalTab(tabKey, { animate = true } = {}) {
-    const changed = state.activeEvalTab !== tabKey;
+  function switchEvalTab(tabKey, { animate = true, scrollTop = false } = {}) {
     state.activeEvalTab = tabKey;
     let activeBtn = null;
     document.querySelectorAll('.eval-tab').forEach((btn) => {
@@ -1053,19 +1083,15 @@
     const evalGroup = document.getElementById('eval-tablist');
     if (evalGroup && activeBtn) syncTabIndicator(evalGroup, activeBtn, { animate });
 
-    const archDiagram = document.getElementById('ml-arch-diagram');
-    if (archDiagram) archDiagram.dataset.activeTab = tabKey;
+    window.FitnessEvalRenderer?.syncPipelineActiveState(tabKey);
 
     ['lr', 'knn', 'nb'].forEach((key) => {
       const pane = document.getElementById(`eval-pane-${key}`);
       if (pane) pane.classList.toggle('hidden', key !== tabKey);
     });
 
-    if (animate && changed) {
-      const activePane = document.getElementById(`eval-pane-${tabKey}`);
-      if (activePane) {
-        animateNumericReadout(activePane.querySelector('[data-roll-value]'), 460);
-      }
+    if (scrollTop) {
+      evalGroup?.scrollIntoView({ behavior: reducedMotionQuery.matches ? 'auto' : 'smooth', block: 'nearest' });
     }
   }
 
@@ -1086,16 +1112,19 @@
 
       if (!res.available || !res.metrics) {
         tsEl.textContent = '';
-        window.FitnessEvalRenderer?.mountArchitectureDiagram(null);
+        window.FitnessEvalRenderer?.renderPipelineOverview(null, state.activeEvalTab);
         emptyEl.innerHTML = `
-          <div class="app-card border-amber-400 p-6 space-y-2.5">
-            <h2 class="display-heading text-base text-ink">Metrik Evaluasi Belum Tersedia</h2>
-            <p class="text-sm text-ink">${escapeHtml(res.message)}</p>
-            <ol class="list-decimal list-inside text-[13px] text-muted space-y-1">
-              <li>Letakkan <code class="font-mono text-ink">exercise.csv</code>, <code class="font-mono text-ink">calories.csv</code>, dan <code class="font-mono text-ink">RAW_recipes.csv</code> di folder <code class="font-mono text-ink">dataset/</code>.</li>
-              <li>Jalankan <code class="font-mono bg-linen px-1.5 py-0.5 rounded border border-hairline text-ink">python ml/train_all_models.py</code>.</li>
-              <li>Klik tombol <strong class="font-medium text-ink">Muat Ulang Metrik</strong> untuk menampilkan hasil dan grafik.</li>
+          <div class="alert-box alert-box--warn">
+            <p class="alert-title">Metrik Evaluasi Belum Tersedia</p>
+            <p>${escapeHtml(res.message)}</p>
+            <ol class="alert-list">
+              <li>Letakkan <code class="code-cmd">exercise.csv</code>, <code class="code-cmd">calories.csv</code>, dan <code class="code-cmd">RAW_recipes.csv</code> di folder <code class="code-cmd">dataset/</code>.</li>
+              <li>Jalankan <code class="code-cmd">python ml/train_all_models.py</code>.</li>
+              <li>Tekan tombol <strong>Coba Muat Ulang</strong> di bawah untuk menampilkan hasil dan grafik.</li>
             </ol>
+            <div class="action-row">
+              <button type="button" data-retry-action="metrics" class="btn-secondary">Coba Muat Ulang</button>
+            </div>
           </div>
         `;
         return;
@@ -1103,14 +1132,20 @@
 
       emptyEl.classList.add('hidden');
       panesEl.classList.remove('hidden');
-      tsEl.textContent = res.metrics.generated_at
-        ? `Dilatih: ${new Date(res.metrics.generated_at).toLocaleString('id-ID')}`
-        : '';
-      window.FitnessEvalRenderer.renderAllPanes(res.metrics, res.status?.eval_images || {});
+      const parsedDate = res.metrics.generated_at ? new Date(res.metrics.generated_at) : null;
+      tsEl.textContent =
+        parsedDate && !Number.isNaN(parsedDate.getTime())
+          ? `Dilatih: ${parsedDate.toLocaleString('id-ID')}`
+          : '';
+      window.FitnessEvalRenderer.renderAllPanes(res.metrics, res.status?.eval_images || {}, state.activeEvalTab);
       switchEvalTab(state.activeEvalTab, { animate: false });
     } catch (err) {
       if (seq !== state.metricsRequestSeq) return;
-      emptyEl.innerHTML = renderErrorBox('Gagal memuat evaluasi model', err.message);
+      window.FitnessEvalRenderer?.renderPipelineOverview(null, state.activeEvalTab);
+      emptyEl.innerHTML = renderErrorBox('Gagal memuat evaluasi model', err.message, {
+        retryAction: 'metrics',
+        retryLabel: 'Coba Muat Ulang',
+      });
     }
   }
 
@@ -1126,6 +1161,7 @@
     img.src = src;
     img.alt = title;
     document.getElementById('chart-lightbox').classList.remove('hidden');
+    setAppShellInert(true);
     document.getElementById('lightbox-close-btn').focus();
   }
 
@@ -1133,6 +1169,7 @@
     const img = document.getElementById('lightbox-image');
     if (img) img.removeAttribute('src');
     document.getElementById('chart-lightbox').classList.add('hidden');
+    setAppShellInert(false);
     restoreLastFocus();
   }
 
@@ -1217,6 +1254,21 @@
       openConfirmModal(`Hapus ${scope} dari ${storageLabel()}? Tindakan ini tidak dapat dibatalkan.`, executeClearHistory);
     });
     document.getElementById('history-content')?.addEventListener('click', (event) => {
+      const retryBtn = event.target.closest('[data-retry-action="history"]');
+      if (retryBtn) {
+        loadHistory();
+        return;
+      }
+      const navBtn = event.target.closest('[data-empty-nav]');
+      if (navBtn) {
+        switchMenu(navBtn.dataset.emptyNav);
+        return;
+      }
+      const resetFilterBtn = event.target.closest('[data-empty-reset-filter]');
+      if (resetFilterBtn) {
+        setHistoryFilter('');
+        return;
+      }
       const deleteBtn = event.target.closest('[data-delete-id]');
       if (!deleteBtn || deleteBtn.disabled) return;
       const recordId = Number(deleteBtn.dataset.deleteId);
@@ -1243,12 +1295,15 @@
     });
 
     document.getElementById('btn-reload-metrics')?.addEventListener('click', loadMetrics);
-    document.getElementById('ml-arch-diagram')?.addEventListener('click', (event) => {
-      const node = event.target.closest('.dg-node[data-id]');
-      if (!node) return;
-      const targetTab = node.dataset.id;
+    document.getElementById('eval-empty-or-error')?.addEventListener('click', (event) => {
+      if (event.target.closest('[data-retry-action="metrics"]')) loadMetrics();
+    });
+    document.getElementById('ml-pipeline-overview')?.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-pipeline-tab]');
+      if (!btn) return;
+      const targetTab = btn.dataset.pipelineTab;
       if (targetTab === 'lr' || targetTab === 'knn' || targetTab === 'nb') {
-        switchEvalTab(targetTab);
+        switchEvalTab(targetTab, { scrollTop: true });
       }
     });
     document.getElementById('eval-panes-wrapper')?.addEventListener('click', (event) => {
@@ -1280,7 +1335,7 @@
     document.addEventListener('keydown', (event) => {
       const lightboxOpen = lightboxEl && !lightboxEl.classList.contains('hidden');
       const confirmOpen = confirmEl && !confirmEl.classList.contains('hidden');
-      const drawerOpen = drawerEl && !isDesktopViewport() && !drawerEl.classList.contains('-translate-x-full');
+      const drawerOpen = drawerEl && !isDesktopViewport() && drawerEl.classList.contains('is-open');
 
       if (event.key === 'Tab') {
         if (lightboxOpen) trapFocus(lightboxEl, event);
@@ -1298,7 +1353,14 @@
         setDrawerOpen(false, { restoreFocus: true });
       }
     });
-    window.addEventListener('resize', syncActiveTabIndicators);
+    let resizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = 0;
+        syncActiveTabIndicators();
+      });
+    });
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(syncActiveTabIndicators);
     }
@@ -1307,6 +1369,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindEvents();
     syncDrawerInert();
+    syncStorageLabels();
     refreshHealthStatus();
   });
 })();

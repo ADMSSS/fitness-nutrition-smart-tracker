@@ -1,615 +1,31 @@
 <!DOCTYPE html>
-<html lang="id" data-type="software" data-radius="soft" data-buttons="solid" data-motion="on">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="page-type" content="software" />
-  <meta name="site-kind" content="software" />
-  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="theme-color" content="#f5f3ee" />
   <meta
     name="description"
     content="Aplikasi analitik kebugaran dan nutrisi berbasis Linear Regression, K-Nearest Neighbors, dan Naive Bayes dengan evaluasi model lengkap."
-  />
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d2530'/%3E%3Cpath d='M5 13h3.5l2.2-5 2.8 9 2-4H19' fill='none' stroke='%23f3f1ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
   />
   <title>Fitness &amp; Nutrition Smart Tracker: Prediksi Kalori, Menu KNN, dan Klasifikasi Resep</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/vendor/taste/diagrams/diagram.css" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Instrument Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-            mono: ['"DM Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
-          },
-          colors: {
-            linen: '#F3F1EC',
-            rail: '#EBE7DF',
-            stone: '#E6E2D9',
-            card: '#FFFFFF',
-            ink: {
-              DEFAULT: '#1D2530',
-              soft: '#29313B',
-            },
-            muted: {
-              DEFAULT: '#5A6270',
-              rail: '#505866',
-              inv: '#C7CDD4',
-            },
-            harbour: {
-              700: '#2C5877',
-              800: '#21455F',
-              50: '#EEF3F6',
-            },
-            positive: {
-              700: '#1E6147',
-              50: '#ECF5F0',
-            },
-            negative: {
-              700: '#A8431B',
-              50: '#FDF2EE',
-            },
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    /* taste-skill deal: palette linen-harbour + type instrument (Instrument Sans + DM Mono) + radius soft */
-    :root {
-      --p-bg: #f3f1ec;
-      --p-rail: #ebe7df;
-      --p-surface: #e6e2d9;
-      --p-card: #ffffff;
-      --p-ink: #1d2530;
-      --p-muted: #5a6270;
-      --p-accent: #2c5877;
-      --p-accent-ink: #ffffff;
-      --p-action: #2c5877;
-      --p-action-ink: #ffffff;
-      --p-inv-bg: #1d2530;
-      --p-inv-surface: #29313b;
-      --p-inv-ink: #f3f1ec;
-      --p-inv-muted: #c7cdd4;
-      --p-inv-accent: #f3f1ec;
-      --p-inv-accent-ink: #1d2530;
-      --bg: var(--p-bg);
-      --surface: var(--p-surface);
-      --card: var(--p-card);
-      --ink: var(--p-ink);
-      --muted: var(--p-muted);
-      --accent: var(--p-accent);
-      --accent-ink: var(--p-accent-ink);
-      --action: var(--p-action);
-      --action-ink: var(--p-action-ink);
-      --line: rgba(29, 37, 48, 0.13);
-      --line-strong: rgba(29, 37, 48, 0.24);
-      --input-border: #6e7580;
-      --border-invalid: #b91c1c;
-      --g-noise-mul: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.08' intercept='.95'/%3E%3CfeFuncG type='linear' slope='.08' intercept='.95'/%3E%3CfeFuncB type='linear' slope='.08' intercept='.95'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      --g-noise-scr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.14' intercept='-.04'/%3E%3CfeFuncG type='linear' slope='.14' intercept='-.04'/%3E%3CfeFuncB type='linear' slope='.14' intercept='-.04'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-
-      --font-display: "Instrument Sans", system-ui, sans-serif;
-      --font-text: "Instrument Sans", system-ui, sans-serif;
-      --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-      --display-weight: 500;
-      --display-tracking: -0.028em;
-      --display-stretch: 96%;
-
-      --r-lg: 16px;
-      --r-md: 10px;
-      --r-sm: 8px;
-      --r-xs: 6px;
-
-      --m-in: 150ms;
-      --m-out: 120ms;
-      --m-press: 90ms;
-      --m-slide: 240ms;
-      --m-image: 600ms;
-      --m-image-out: 400ms;
-      --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-      --m-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
-      --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-    }
-
-    body {
-      font-family: var(--font-text);
-      background-color: var(--p-bg);
-      color: var(--p-ink);
-      font-size: 16px;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .display-heading {
-      font-family: var(--font-display);
-      font-weight: var(--display-weight);
-      letter-spacing: var(--display-tracking);
-      font-stretch: var(--display-stretch);
-    }
-
-    .border-hairline {
-      border-color: var(--line);
-    }
-
-    .divide-hairline > :not([hidden]) ~ :not([hidden]) {
-      border-color: var(--line);
-    }
-
-    .bg-hairline {
-      background-color: var(--line);
-    }
-
-    .app-card {
-      background-color: var(--p-card);
-      border: 1px solid var(--line);
-      border-radius: var(--r-lg);
-    }
-
-    .app-inset {
-      background-color: var(--p-bg);
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-    }
-
-    /* taste-skill backgrounds.css studio grounds: paper grain, topglow header rim, and deep lit dark cards */
-    .workspace-paper {
-      position: relative;
-      isolation: isolate;
-      background-color: var(--p-bg);
-      background-image:
-        radial-gradient(95% 420px at 50% 0%, rgba(44, 88, 119, 0.055), transparent 72%),
-        radial-gradient(50% 340px at 96% 0%, rgba(168, 121, 74, 0.055), transparent 70%),
-        var(--g-noise-mul);
-      background-blend-mode: normal, normal, multiply;
-    }
-
-    .header-topglow {
-      position: relative;
-    }
-
-    .header-topglow::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
-      height: 1px;
-      pointer-events: none;
-      background: linear-gradient(90deg, transparent 4%, rgba(44, 88, 119, 0.42) 50%, transparent 96%);
-    }
-
-    .surface-deep {
-      position: relative;
-      isolation: isolate;
-      overflow: hidden;
-      background-color: var(--p-inv-bg);
-      background-image:
-        radial-gradient(72% 85% at 50% 0%, rgba(44, 88, 119, 0.32), transparent 75%),
-        radial-gradient(52% 65% at 100% 100%, rgba(217, 204, 183, 0.12), transparent 72%),
-        linear-gradient(180deg, rgba(41, 49, 59, 0.55), var(--p-inv-bg) 72%),
-        var(--g-noise-scr);
-      background-blend-mode: normal, normal, normal, screen;
-    }
-
-    .surface-deep::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 auto 0;
-      height: 1px;
-      pointer-events: none;
-      background: linear-gradient(90deg, transparent 8%, rgba(243, 241, 236, 0.3) 50%, transparent 92%);
-    }
-
-    .dg-stage {
-      position: relative;
-      border-radius: 0 0 var(--r-lg) var(--r-lg);
-      background-color: var(--p-bg);
-      overflow: hidden;
-    }
-
-    #ml-arch-diagram .dg-node[data-id="lr"],
-    #ml-arch-diagram .dg-node[data-id="knn"],
-    #ml-arch-diagram .dg-node[data-id="nb"] {
-      cursor: pointer;
-    }
-
-    #ml-arch-diagram[data-active-tab="lr"] .dg-node[data-id="lr"],
-    #ml-arch-diagram[data-active-tab="knn"] .dg-node[data-id="knn"],
-    #ml-arch-diagram[data-active-tab="nb"] .dg-node[data-id="nb"] {
-      border-color: rgba(44, 88, 119, 0.58);
-      box-shadow: 0 0 0 2px rgba(44, 88, 119, 0.16), var(--dg-shadow);
-    }
-
-    .stack-tile {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      background-color: var(--p-card);
-      border: 1px solid var(--line);
-      padding: 5px;
-    }
-
-    .stack-tile img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
-    a[href],
-    button:not(:disabled),
-    select:not(:disabled),
-    label[for],
-    [role="tab"]:not(:disabled) {
-      cursor: pointer;
-    }
-
-    button:disabled,
-    select:disabled,
-    input:disabled,
-    textarea:disabled {
-      cursor: not-allowed;
-      opacity: 0.6;
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--p-action);
-      outline-offset: 2px;
-      transition: none !important;
-    }
-
-    .field-control {
-      border: 1px solid var(--input-border);
-      border-radius: var(--r-sm);
-      background-color: var(--p-card);
-      color: var(--p-ink);
-      transition: border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease), background-color var(--m-out) var(--m-ease);
-    }
-
-    .field-control:hover:not(:disabled) {
-      border-color: var(--p-ink);
-    }
-
-    .field-control:focus {
-      outline: 2px solid transparent;
-      border-color: var(--p-action);
-      box-shadow: 0 0 0 1px var(--p-action), 0 0 0 4px rgba(44, 88, 119, 0.16);
-      transition-duration: 0s;
-    }
-
-    input[aria-invalid="true"],
-    select[aria-invalid="true"],
-    textarea[aria-invalid="true"] {
-      border-color: var(--border-invalid) !important;
-      background-color: #fef2f2 !important;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Buttons: taste-skill hover step (-1px) and press (1px, scale 0.985) */
-    .btn-primary,
-    .btn-secondary,
-    .btn-preset,
-    .btn-danger {
-      border-radius: var(--r-sm);
-      font-weight: 500;
-      transition:
-        background-color var(--m-out) var(--m-ease),
-        color var(--m-out) var(--m-ease),
-        border-color var(--m-out) var(--m-ease),
-        transform var(--m-press) var(--m-ease);
-    }
-
-    .btn-primary {
-      background-color: var(--p-action);
-      color: var(--p-action-ink);
-      border: 1px solid transparent;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background-color: #21455f;
-      transition-duration: var(--m-in), var(--m-in), var(--m-in), var(--m-press);
-    }
-
-    .btn-secondary {
-      background-color: var(--p-card);
-      color: var(--p-ink);
-      border: 1px solid var(--input-border);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background-color: var(--p-surface);
-      border-color: var(--p-ink);
-      transition-duration: var(--m-in), var(--m-in), var(--m-in), var(--m-press);
-    }
-
-    .btn-preset {
-      background-color: var(--p-bg);
-      color: var(--p-ink);
-      border: 1px solid rgba(29, 37, 48, 0.36);
-    }
-
-    .btn-preset:hover:not(:disabled) {
-      background-color: var(--p-surface);
-      border-color: var(--p-ink);
-      transition-duration: var(--m-in), var(--m-in), var(--m-in), var(--m-press);
-    }
-
-    .btn-danger {
-      background-color: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #dc2626;
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background-color: #fee2e2;
-      border-color: #b91c1c;
-      transition-duration: var(--m-in), var(--m-in), var(--m-in), var(--m-press);
-    }
-
-    .btn-primary:active:not(:disabled),
-    .btn-secondary:active:not(:disabled),
-    .btn-preset:active:not(:disabled),
-    .btn-danger:active:not(:disabled) {
-      transform: translateY(1px) scale(0.985);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .btn-primary:hover:not(:disabled),
-      .btn-secondary:hover:not(:disabled),
-      .btn-preset:hover:not(:disabled),
-      .btn-danger:hover:not(:disabled) {
-        transform: translateY(-1px);
-      }
-
-      .btn-primary:active:not(:disabled),
-      .btn-secondary:active:not(:disabled),
-      .btn-preset:active:not(:disabled),
-      .btn-danger:active:not(:disabled) {
-        transform: translateY(1px) scale(0.985);
-      }
-    }
-
-    /* Drawn underline utility link (taste-skill motion.css) */
-    .m-link {
-      text-decoration: none;
-      background-image:
-        linear-gradient(currentColor, currentColor),
-        linear-gradient(rgba(29, 37, 48, 0.32), rgba(29, 37, 48, 0.32));
-      background-repeat: no-repeat;
-      background-size: 0% 1px, 100% 1px;
-      background-position: right 0 bottom 2px, 0 calc(100% - 2px);
-      transition: background-size var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
-      padding-bottom: 2px;
-    }
-
-    .m-link:hover,
-    .m-link:focus-visible {
-      background-size: 100% 1px, 100% 1px;
-      background-position: left 0 bottom 2px, 0 calc(100% - 2px);
-      transition-duration: var(--m-in);
-    }
-
-    /* Sidebar navigation */
-    .nav-btn {
-      position: relative;
-      border: 1px solid transparent;
-      border-radius: var(--r-sm);
-      color: var(--p-ink);
-      transition: background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), color var(--m-out) var(--m-ease);
-    }
-
-    .nav-btn:hover {
-      background-color: var(--p-surface);
-      transition-duration: var(--m-in);
-    }
-
-    .nav-btn[aria-current="page"],
-    .nav-btn[aria-current="page"]:hover {
-      background-color: var(--p-card) !important;
-      border-color: var(--line) !important;
-      color: var(--p-ink) !important;
-      font-weight: 500;
-    }
-
-    .nav-btn[aria-current="page"]::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 9px;
-      bottom: 9px;
-      width: 3px;
-      border-radius: 0 2px 2px 0;
-      background-color: var(--p-action);
-    }
-
-    /* Sliding pill tabs & filter groups (taste-skill FLIP .m-tab-ind) */
-    .m-tabs {
-      position: relative;
-      isolation: isolate;
-      background-color: var(--p-bg);
-      border: 1px solid var(--line);
-      border-radius: var(--r-md);
-      padding: 4px;
-    }
-
-    .m-tab-ind {
-      position: absolute;
-      left: 0;
-      top: 0;
-      z-index: 0;
-      width: var(--w, 0px);
-      height: var(--h, 0px);
-      border-radius: var(--r-sm);
-      background-color: var(--p-inv-bg);
-      pointer-events: none;
-      opacity: 0;
-      transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--sx, 1), var(--sy, 1));
-      transform-origin: 0 0;
-      transition: transform var(--m-slide) var(--m-ease-io);
-    }
-
-    .m-tabs.m-has-ind .m-tab-ind {
-      opacity: 1;
-    }
-
-    .m-tab-ind.is-jump {
-      transition: none !important;
-    }
-
-    .eval-tab,
-    .filter-btn {
-      position: relative;
-      z-index: 1;
-      border: 1px solid transparent;
-      border-radius: var(--r-sm);
-      background-color: transparent;
-      transition: color var(--m-slide) var(--m-ease), background-color var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease);
-    }
-
-    .eval-tab:hover:not([aria-selected="true"]),
-    .filter-btn:hover:not([aria-pressed="true"]) {
-      background-color: rgba(230, 226, 217, 0.8);
-    }
-
-    .eval-tab[aria-selected="true"],
-    .eval-tab[aria-selected="true"]:hover,
-    .filter-btn[aria-pressed="true"],
-    .filter-btn[aria-pressed="true"]:hover {
-      background-color: var(--p-inv-bg) !important;
-      color: var(--p-inv-ink) !important;
-      border-color: var(--p-inv-bg) !important;
-    }
-
-    .m-tabs.m-has-ind .eval-tab[aria-selected="true"],
-    .m-tabs.m-has-ind .eval-tab[aria-selected="true"]:hover,
-    .m-tabs.m-has-ind .filter-btn[aria-pressed="true"],
-    .m-tabs.m-has-ind .filter-btn[aria-pressed="true"]:hover {
-      background-color: transparent !important;
-      border-color: transparent !important;
-      color: var(--p-inv-ink) !important;
-    }
-
-    /* Interactive chart card lift & image mask zoom (taste-skill house rule 5) */
-    .chart-card {
-      transition: transform var(--m-out) var(--m-ease), border-color var(--m-out) var(--m-ease), box-shadow var(--m-out) var(--m-ease);
-    }
-
-    .m-zoom {
-      overflow: clip;
-    }
-
-    .m-zoom img {
-      transition: transform var(--m-image-out) var(--m-ease);
-    }
-
-    @media (hover: hover) and (pointer: fine) {
-      .chart-card:hover {
-        transform: translateY(-2px);
-        border-color: var(--line-strong);
-        box-shadow: 0 1px 2px rgba(29, 37, 48, 0.05), 0 14px 32px -18px rgba(29, 37, 48, 0.2);
-        transition-duration: 180ms;
-      }
-
-      .chart-card:hover .m-zoom img {
-        transform: scale(1.02);
-        transition-duration: var(--m-image);
-      }
-    }
-
-    /* Panel entrance settle */
-    @keyframes panel-settle {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .panel-enter {
-      animation: panel-settle 280ms var(--m-ease-enter) both;
-    }
-
-    .field-error {
-      margin-top: 0.3rem;
-      font-size: 0.8125rem;
-      line-height: 1.35;
-      color: #991b1b;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        transition-duration: 0.01ms !important;
-        animation-duration: 0.01ms !important;
-      }
-
-      .chart-card:hover,
-      .chart-card:hover .m-zoom img,
-      .btn-primary:hover,
-      .btn-secondary:hover,
-      .btn-preset:hover,
-      .btn-danger:hover,
-      .btn-primary:active,
-      .btn-secondary:active,
-      .btn-preset:active,
-      .btn-danger:active {
-        transform: none !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/static/css/app.css" />
 </head>
-<body class="min-h-screen antialiased bg-linen text-ink">
-  <a
-    href="#main-content"
-    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-linen"
-  >
-    Langsung ke konten utama
-  </a>
+<body>
+  <a href="#main-content" class="sr-only skip-link">Langsung ke konten utama</a>
 
-  <div class="min-h-screen flex flex-col lg:flex-row">
+  <div id="app-shell" class="app-shell">
     <!-- Mobile Top Bar -->
-    <div class="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-rail text-ink px-4 py-3 border-b border-hairline">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-ink text-linen shrink-0" aria-hidden="true">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4l2.5-6 3 10 2.2-4H21" />
-          </svg>
-        </span>
-        <div>
-          <p class="display-heading text-sm leading-tight text-ink">Fitness &amp; Nutrition Tracker</p>
-          <p class="text-xs text-muted-rail">Regresi, KNN, Naive Bayes</p>
-        </div>
+    <div id="mobile-bar" class="mobile-bar" role="region" aria-label="Bilah navigasi mobile">
+      <div>
+        <p class="display-heading mobile-bar-title">Fitness &amp; Nutrition Smart Tracker</p>
+        <p class="mobile-bar-sub">Regresi, KNN, Naive Bayes</p>
       </div>
       <button
         id="mobile-menu-btn"
@@ -617,139 +33,94 @@
         aria-expanded="false"
         aria-controls="sidebar-drawer"
         aria-label="Buka menu navigasi"
-        class="btn-secondary inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3"
+        class="btn-secondary btn-icon"
       >
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
         </svg>
       </button>
     </div>
 
     <!-- Mobile Backdrop -->
-    <div id="sidebar-backdrop" class="hidden fixed inset-0 z-30 bg-ink/40 lg:hidden" aria-hidden="true"></div>
+    <div id="sidebar-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
 
     <!-- Left Architectural Navigation Rail -->
-    <aside
-      id="sidebar-drawer"
-      aria-label="Navigasi samping"
-      class="fixed inset-y-0 left-0 z-40 w-72 lg:w-[272px] shrink-0 -translate-x-full lg:translate-x-0 lg:static flex flex-col bg-rail text-ink border-r border-hairline transition-transform duration-150"
-    >
-      <div class="px-5 py-5 border-b border-hairline flex items-start justify-between gap-2">
-        <div class="flex items-start gap-3">
-          <span class="mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-md bg-ink text-linen shrink-0" aria-hidden="true">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h4l2.5-6 3 10 2.2-4H21" />
-            </svg>
-          </span>
-          <div>
-            <p class="display-heading text-[17px] leading-snug text-ink">Fitness &amp; Nutrition<br />Smart Tracker</p>
-            <p id="sidebar-runtime-label" class="mt-1 text-xs text-muted-rail">Regresi, KNN, Naive Bayes</p>
-          </div>
+    <aside id="sidebar-drawer" aria-label="Navigasi samping" class="sidebar-rail">
+      <div class="sidebar-brand">
+        <div class="brand-lockup">
+          <p class="display-heading brand-name">Fitness &amp; Nutrition<br />Smart Tracker</p>
+          <p id="sidebar-runtime-label" class="brand-meta">Regresi, KNN, Naive Bayes</p>
         </div>
         <button
           id="mobile-close-btn"
           type="button"
           aria-label="Tutup menu navigasi"
-          class="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-ink hover:bg-stone"
+          class="btn-ghost btn-icon"
         >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12" />
           </svg>
         </button>
       </div>
 
-      <nav aria-label="Menu utama" class="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      <nav aria-label="Menu utama" class="sidebar-nav">
         <div>
-          <p class="px-3 mb-2 text-[13px] font-medium text-muted-rail">Prediksi</p>
-          <div class="space-y-1">
-            <button
-              type="button"
-              data-menu="calories"
-              aria-current="page"
-              class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-3.5 py-2 text-left text-sm"
-            >
-              <svg class="w-4 h-4 shrink-0 text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4" />
-              </svg>
-              <span>
-                <span class="block leading-tight">Prediksi Kalori</span>
-                <span class="block text-xs text-muted-rail font-normal mt-0.5">Linear Regression</span>
+          <p class="nav-group-label">Prediksi</p>
+          <div class="nav-list">
+            <button type="button" data-menu="calories" aria-current="page" class="nav-btn">
+              <span class="nav-btn-lead">
+                <span class="nav-index" aria-hidden="true">01</span>
+                <span class="nav-text">
+                  <span class="nav-title">Prediksi Kalori</span>
+                  <span class="nav-caption">Linear Regression</span>
+                </span>
               </span>
             </button>
 
-            <button
-              type="button"
-              data-menu="knn"
-              class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-3.5 py-2 text-left text-sm"
-            >
-              <svg class="w-4 h-4 shrink-0 text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                <circle cx="12" cy="12" r="3" />
-                <circle cx="5" cy="6" r="2" />
-                <circle cx="19" cy="6" r="2" />
-                <circle cx="6" cy="18" r="2" />
-                <circle cx="18" cy="18" r="2" />
-                <path d="M9.6 10.2L6.6 7.5M14.4 10.2l3-2.7M9.7 13.9l-2.3 2.6M14.3 13.9l2.3 2.6" />
-              </svg>
-              <span>
-                <span class="block leading-tight">Menu &amp; Nutrisi</span>
-                <span class="block text-xs text-muted-rail font-normal mt-0.5">K-Nearest Neighbors</span>
+            <button type="button" data-menu="knn" class="nav-btn">
+              <span class="nav-btn-lead">
+                <span class="nav-index" aria-hidden="true">02</span>
+                <span class="nav-text">
+                  <span class="nav-title">Menu &amp; Nutrisi</span>
+                  <span class="nav-caption">K-Nearest Neighbors</span>
+                </span>
               </span>
             </button>
 
-            <button
-              type="button"
-              data-menu="naive-bayes"
-              class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-3.5 py-2 text-left text-sm"
-            >
-              <svg class="w-4 h-4 shrink-0 text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5h14v14H5z" />
-                <path stroke-linecap="round" d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4.5" />
-              </svg>
-              <span>
-                <span class="block leading-tight">Klasifikasi Resep</span>
-                <span class="block text-xs text-muted-rail font-normal mt-0.5">Naive Bayes (TF-IDF)</span>
+            <button type="button" data-menu="naive-bayes" class="nav-btn">
+              <span class="nav-btn-lead">
+                <span class="nav-index" aria-hidden="true">03</span>
+                <span class="nav-text">
+                  <span class="nav-title">Klasifikasi Resep</span>
+                  <span class="nav-caption">Naive Bayes (TF-IDF)</span>
+                </span>
               </span>
             </button>
           </div>
         </div>
 
-        <div class="pt-4 border-t border-hairline">
-          <p class="px-3 mb-2 text-[13px] font-medium text-muted-rail">Catatan &amp; Evaluasi</p>
-          <div class="space-y-1">
-            <button
-              type="button"
-              data-menu="history"
-              class="nav-btn w-full min-h-[48px] flex items-center justify-between gap-2 px-3.5 py-2 text-left text-sm"
-            >
-              <span class="flex items-center gap-3">
-                <svg class="w-4 h-4 shrink-0 text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                  <ellipse cx="12" cy="6" rx="7" ry="2.8" />
-                  <path d="M5 6v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V6" />
-                  <path d="M5 12v6c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-6" />
-                </svg>
-                <span>
-                  <span class="block leading-tight">Riwayat Aktivitas</span>
-                  <span id="sidebar-storage-caption" class="block text-xs text-muted-rail font-normal mt-0.5">Database SQLite</span>
+        <div class="nav-group-divider">
+          <p class="nav-group-label">Catatan &amp; Evaluasi</p>
+          <div class="nav-list">
+            <button type="button" data-menu="history" class="nav-btn">
+              <span class="nav-btn-lead">
+                <span class="nav-index" aria-hidden="true">04</span>
+                <span class="nav-text">
+                  <span class="nav-title">Riwayat Aktivitas</span>
+                  <span id="sidebar-storage-caption" class="nav-caption">Database SQLite</span>
                 </span>
               </span>
-              <span
-                id="sidebar-history-badge"
-                aria-label="Jumlah catatan riwayat"
-                class="font-mono text-xs px-2 py-0.5 rounded bg-stone text-ink border border-hairline tabular-nums"
-              >0</span>
+              <span class="sr-only">, jumlah catatan: </span>
+              <span id="sidebar-history-badge" class="nav-count">0</span>
             </button>
 
-            <button
-              type="button"
-              data-menu="evaluation"
-              class="nav-btn w-full min-h-[48px] flex items-center gap-3 px-3.5 py-2 text-left text-sm"
-            >
-              <svg class="w-4 h-4 shrink-0 text-harbour-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16V9m5 7V5m5 11v-4" />
-              </svg>
-              <span>
-                <span class="block leading-tight">Evaluasi Model</span>
-                <span class="block text-xs text-muted-rail font-normal mt-0.5">Metrik &amp; Grafik</span>
+            <button type="button" data-menu="evaluation" class="nav-btn">
+              <span class="nav-btn-lead">
+                <span class="nav-index" aria-hidden="true">05</span>
+                <span class="nav-text">
+                  <span class="nav-title">Evaluasi Model</span>
+                  <span class="nav-caption">Metrik &amp; Grafik</span>
+                </span>
               </span>
             </button>
           </div>
@@ -757,127 +128,78 @@
       </nav>
 
       <!-- Model Status Panel -->
-      <div class="p-4 border-t border-hairline bg-stone/75">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[13px] font-medium text-ink">Status Model</span>
-          <button
-            id="refresh-status-btn"
-            type="button"
-            class="m-link min-h-[44px] px-1 text-xs font-medium text-harbour-700 hover:text-ink"
-          >
-            Perbarui
-          </button>
+      <div class="sidebar-status">
+        <div class="sidebar-status-head">
+          <span class="sidebar-status-title">Status Model</span>
+          <button id="refresh-status-btn" type="button" class="btn-text-link">Perbarui</button>
         </div>
-        <ul id="sidebar-model-status" class="space-y-2 text-[13px] text-ink">
-          <li class="flex items-center justify-between gap-2">
+        <ul id="sidebar-model-status" class="status-list">
+          <li class="status-row">
             <span>Linear Regression</span>
-            <span data-status-key="linear_regression" class="font-mono text-xs text-muted-rail">Memeriksa</span>
+            <span data-status-key="linear_regression" class="status-chip status-chip--pending">Memeriksa</span>
           </li>
-          <li class="flex items-center justify-between gap-2">
+          <li class="status-row">
             <span>KNN + Menu DB</span>
-            <span data-status-key="knn" class="font-mono text-xs text-muted-rail">Memeriksa</span>
+            <span data-status-key="knn" class="status-chip status-chip--pending">Memeriksa</span>
           </li>
-          <li class="flex items-center justify-between gap-2">
+          <li class="status-row">
             <span>Naive Bayes</span>
-            <span data-status-key="naive_bayes" class="font-mono text-xs text-muted-rail">Memeriksa</span>
+            <span data-status-key="naive_bayes" class="status-chip status-chip--pending">Memeriksa</span>
           </li>
         </ul>
-
-        <div class="mt-4 pt-3.5 border-t border-hairline flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-muted-rail">Stack</span>
-          <div class="flex items-center gap-1.5" aria-label="Teknologi inti: Python, scikit-learn, FastAPI, SQLite">
-            <span class="stack-tile" title="Python">
-              <img src="/static/vendor/taste/icons/python.svg" alt="Python" width="20" height="20" />
-            </span>
-            <span class="stack-tile" title="scikit-learn">
-              <img src="/static/vendor/taste/icons/scikitlearn.svg" alt="scikit-learn" width="20" height="20" />
-            </span>
-            <span class="stack-tile" title="FastAPI">
-              <img src="/static/vendor/taste/icons/fastapi.svg" alt="FastAPI" width="20" height="20" />
-            </span>
-            <span class="stack-tile" title="SQLite">
-              <img src="/static/vendor/taste/icons/sqlite.svg" alt="SQLite" width="20" height="20" />
-            </span>
-          </div>
-        </div>
       </div>
     </aside>
 
     <!-- Main Workspace -->
-    <div class="workspace-paper flex-1 min-w-0 flex flex-col">
-      <header class="header-topglow bg-linen/90 border-b border-hairline px-5 lg:px-10 py-5">
-        <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+    <div id="workspace-region" class="workspace">
+      <header class="workspace-header">
+        <div class="workspace-inner header-row">
           <div>
-            <h1 id="page-title" class="display-heading text-2xl sm:text-[28px] leading-tight text-ink">
-              Prediksi Kalori Terbakar
-            </h1>
-            <p id="page-subtitle" class="mt-1 text-sm sm:text-[15px] text-muted">
+            <h1 id="page-title" class="display-heading page-title">Prediksi Kalori Terbakar</h1>
+            <p id="page-subtitle" class="page-subtitle">
               Hitung perkiraan kalori latihan dari 7 parameter fisik dengan Multiple Linear Regression.
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span
-              id="page-pipeline-tag"
-              class="inline-flex items-center px-3 py-1.5 rounded-lg bg-card border border-hairline font-mono text-xs text-muted"
-            >
-              StandardScaler · LinearRegression
-            </span>
-            <div
-              id="model-warning-banner"
-              class="hidden rounded-lg border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs text-amber-950"
-              role="status"
-            >
-              Sebagian file <code class="font-mono font-medium">.joblib</code> belum ada. Jalankan
-              <code class="font-mono font-medium">python ml/train_all_models.py</code>.
-            </div>
+          <div id="model-warning-banner" class="warning-banner hidden" role="status">
+            Sebagian file <code class="code-cmd">.joblib</code> belum ada. Jalankan
+            <code class="code-cmd">python ml/train_all_models.py</code>.
           </div>
         </div>
       </header>
 
-      <main id="main-content" tabindex="-1" class="flex-1 px-5 lg:px-10 py-6 lg:py-8">
-        <div class="max-w-6xl mx-auto">
+      <main id="main-content" tabindex="-1" class="workspace-main">
+        <div class="workspace-inner">
           <!-- MENU 1: PREDIKSI KALORI (LINEAR REGRESSION) -->
-          <section id="panel-calories" data-panel="calories" class="panel-enter space-y-6">
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-              <div class="xl:col-span-7 app-card p-6 sm:p-7">
-                <div class="pb-5 border-b border-hairline space-y-3.5">
+          <section id="panel-calories" data-panel="calories" class="section-stack">
+            <div class="grid-split-cal">
+              <div class="app-card app-card--padded">
+                <div class="card-head--flush stack-sm">
                   <div>
-                    <h2 class="display-heading text-lg text-ink">Data Fisik &amp; Sesi Latihan</h2>
-                    <p class="text-[13px] text-muted mt-0.5">Isi 7 kolom berikut atau pilih salah satu skenario latihan.</p>
+                    <h2 class="display-heading card-title">Data Fisik &amp; Sesi Latihan</h2>
+                    <p class="card-desc">Isi 7 kolom berikut atau pilih salah satu skenario latihan.</p>
                   </div>
-                  <div class="flex flex-wrap gap-1.5" role="group" aria-label="Skenario contoh latihan">
-                    <button type="button" data-lr-preset="light" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5 whitespace-nowrap">
-                      Jalan Cepat
-                    </button>
-                    <button type="button" data-lr-preset="moderate" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5 whitespace-nowrap">
-                      Kardio Sedang
-                    </button>
-                    <button type="button" data-lr-preset="intense" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5 whitespace-nowrap">
-                      HIIT Intens
-                    </button>
+                  <div class="preset-group" role="group" aria-label="Skenario contoh latihan">
+                    <button type="button" data-lr-preset="light" class="btn-preset">Jalan Cepat</button>
+                    <button type="button" data-lr-preset="moderate" class="btn-preset">Kardio Sedang</button>
+                    <button type="button" data-lr-preset="intense" class="btn-preset">HIIT Intens</button>
                   </div>
                 </div>
 
-                <div id="lr-error-summary" class="hidden mt-4" tabindex="-1" role="alert"></div>
+                <div id="lr-error-summary" class="live-slot" tabindex="-1" role="alert"></div>
 
-                <form id="form-calories" class="mt-6 space-y-6" novalidate>
-                  <fieldset class="space-y-3.5">
-                    <legend class="text-[13px] font-medium text-ink">Profil Fisik</legend>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <form id="form-calories" class="stack-lg" novalidate>
+                  <fieldset class="form-section">
+                    <legend class="form-legend">Profil Fisik</legend>
+                    <div class="grid-2-fields">
                       <div>
-                        <label for="lr-gender" class="block text-[13px] font-medium text-muted mb-1.5">Gender</label>
-                        <select
-                          id="lr-gender"
-                          name="gender"
-                          class="field-control w-full h-[46px] px-3.5 text-[15px] leading-normal"
-                          required
-                        >
+                        <label for="lr-gender" class="field-label">Gender</label>
+                        <select id="lr-gender" name="gender" class="field-control" required>
                           <option value="male">Laki-laki (0)</option>
                           <option value="female">Perempuan (1)</option>
                         </select>
                       </div>
                       <div>
-                        <label for="lr-age" class="block text-[13px] font-medium text-muted mb-1.5">Usia (tahun)</label>
+                        <label for="lr-age" class="field-label">Usia (tahun)</label>
                         <input
                           id="lr-age"
                           name="age"
@@ -887,13 +209,13 @@
                           max="120"
                           placeholder="5 - 120"
                           aria-describedby="lr-age-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
+                          class="field-control field-control--num"
                           required
                         />
-                        <p id="lr-age-error" class="field-error hidden" aria-live="polite"></p>
+                        <p id="lr-age-error" class="field-error" aria-live="polite"></p>
                       </div>
                       <div>
-                        <label for="lr-height" class="block text-[13px] font-medium text-muted mb-1.5">Tinggi Badan (cm)</label>
+                        <label for="lr-height" class="field-label">Tinggi Badan (cm)</label>
                         <input
                           id="lr-height"
                           name="height"
@@ -903,13 +225,13 @@
                           max="250"
                           placeholder="50 - 250"
                           aria-describedby="lr-height-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
+                          class="field-control field-control--num"
                           required
                         />
-                        <p id="lr-height-error" class="field-error hidden" aria-live="polite"></p>
+                        <p id="lr-height-error" class="field-error" aria-live="polite"></p>
                       </div>
                       <div>
-                        <label for="lr-weight" class="block text-[13px] font-medium text-muted mb-1.5">Berat Badan (kg)</label>
+                        <label for="lr-weight" class="field-label">Berat Badan (kg)</label>
                         <input
                           id="lr-weight"
                           name="weight"
@@ -919,106 +241,104 @@
                           max="300"
                           placeholder="20 - 300"
                           aria-describedby="lr-weight-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
+                          class="field-control field-control--num"
                           required
                         />
-                        <p id="lr-weight-error" class="field-error hidden" aria-live="polite"></p>
+                        <p id="lr-weight-error" class="field-error" aria-live="polite"></p>
                       </div>
                     </div>
                   </fieldset>
 
-                  <fieldset class="pt-5 border-t border-hairline space-y-3.5">
-                    <legend class="text-[13px] font-medium text-ink">Indikator Fisiologis Latihan</legend>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div>
-                        <label for="lr-duration" class="block text-[13px] font-medium text-muted mb-1.5">Durasi (menit)</label>
-                        <input
-                          id="lr-duration"
-                          name="duration"
-                          type="number"
-                          step="1"
-                          min="1"
-                          max="300"
-                          placeholder="1 - 300"
-                          aria-describedby="lr-duration-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
-                          required
-                        />
-                        <p id="lr-duration-error" class="field-error hidden" aria-live="polite"></p>
+                  <div class="form-divider">
+                    <fieldset class="form-section">
+                      <legend class="form-legend">Indikator Fisiologis Latihan</legend>
+                      <div class="grid-3-fields">
+                        <div>
+                          <label for="lr-duration" class="field-label">Durasi (menit)</label>
+                          <input
+                            id="lr-duration"
+                            name="duration"
+                            type="number"
+                            step="1"
+                            min="1"
+                            max="300"
+                            placeholder="1 - 300"
+                            aria-describedby="lr-duration-error"
+                            class="field-control field-control--num"
+                            required
+                          />
+                          <p id="lr-duration-error" class="field-error" aria-live="polite"></p>
+                        </div>
+                        <div>
+                          <label for="lr-heart-rate" class="field-label">Detak Jantung (bpm)</label>
+                          <input
+                            id="lr-heart-rate"
+                            name="heart_rate"
+                            type="number"
+                            step="1"
+                            min="40"
+                            max="230"
+                            placeholder="40 - 230"
+                            aria-describedby="lr-heart-rate-error"
+                            class="field-control field-control--num"
+                            required
+                          />
+                          <p id="lr-heart-rate-error" class="field-error" aria-live="polite"></p>
+                        </div>
+                        <div>
+                          <label for="lr-body-temp" class="field-label">Suhu Tubuh (°C)</label>
+                          <input
+                            id="lr-body-temp"
+                            name="body_temp"
+                            type="number"
+                            step="0.1"
+                            min="34"
+                            max="43"
+                            placeholder="34,0 - 43,0"
+                            aria-describedby="lr-body-temp-error"
+                            class="field-control field-control--num"
+                            required
+                          />
+                          <p id="lr-body-temp-error" class="field-error" aria-live="polite"></p>
+                        </div>
                       </div>
-                      <div>
-                        <label for="lr-heart-rate" class="block text-[13px] font-medium text-muted mb-1.5">Detak Jantung (bpm)</label>
-                        <input
-                          id="lr-heart-rate"
-                          name="heart_rate"
-                          type="number"
-                          step="1"
-                          min="40"
-                          max="230"
-                          placeholder="40 - 230"
-                          aria-describedby="lr-heart-rate-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
-                          required
-                        />
-                        <p id="lr-heart-rate-error" class="field-error hidden" aria-live="polite"></p>
-                      </div>
-                      <div>
-                        <label for="lr-body-temp" class="block text-[13px] font-medium text-muted mb-1.5">Suhu Tubuh (°C)</label>
-                        <input
-                          id="lr-body-temp"
-                          name="body_temp"
-                          type="number"
-                          step="0.1"
-                          min="34"
-                          max="43"
-                          placeholder="34,0 - 43,0"
-                          aria-describedby="lr-body-temp-error"
-                          class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted"
-                          required
-                        />
-                        <p id="lr-body-temp-error" class="field-error hidden" aria-live="polite"></p>
-                      </div>
-                    </div>
-                  </fieldset>
+                    </fieldset>
+                  </div>
 
-                  <div class="flex flex-wrap items-center gap-3 pt-1">
-                    <button
-                      id="btn-submit-calories"
-                      type="submit"
-                      class="btn-primary min-h-[46px] px-6 py-2.5 text-[15px]"
-                    >
+                  <div class="action-row action-row--lg">
+                    <button id="btn-submit-calories" type="submit" class="btn-primary">
                       Hitung Estimasi Kalori
                     </button>
-                    <button
-                      type="reset"
-                      id="btn-reset-calories"
-                      class="btn-secondary min-h-[46px] px-5 py-2.5 text-[15px]"
-                    >
+                    <button type="reset" id="btn-reset-calories" class="btn-secondary">
                       Kosongkan
                     </button>
                   </div>
                 </form>
               </div>
 
-              <div class="xl:col-span-5 app-card p-6 sm:p-7">
-                <h2 class="display-heading text-lg text-ink pb-5 border-b border-hairline">Hasil Estimasi</h2>
-                <div id="lr-result-container" class="mt-5" aria-live="polite">
-                  <div class="space-y-4 text-[15px] text-ink">
-                    <p>Isi form di sebelah kiri lalu tekan <strong class="font-medium">Hitung Estimasi Kalori</strong>. Model menstandardisasi ketujuh input terlebih dahulu sebelum menghitung total pembakaran energi.</p>
-                    <div class="app-inset p-4 space-y-2.5 text-[13px]">
-                      <p class="font-medium text-ink">Acuan Kategori Intensitas</p>
-                      <dl class="space-y-2 text-ink">
-                        <div class="flex justify-between items-baseline gap-3 pb-1.5 border-b border-hairline">
-                          <dt class="text-muted shrink-0">Intensitas Ringan</dt>
-                          <dd class="font-mono text-right">&lt; 100 kkal dan HR &lt; 98 bpm</dd>
+              <div class="app-card app-card--padded">
+                <div class="card-head--flush">
+                  <h2 class="display-heading card-title">Hasil Estimasi</h2>
+                </div>
+                <div id="lr-result-container" aria-live="polite">
+                  <div class="stack-md text-sm">
+                    <p>
+                      Isi formulir di sebelah kiri lalu tekan <strong>Hitung Estimasi Kalori</strong>. Model menstandardisasi ketujuh input dengan StandardScaler sebelum menghitung total pembakaran energi.
+                    </p>
+                    <div class="app-inset stack-sm">
+                      <p class="form-legend">Acuan Kategori Intensitas</p>
+                      <dl class="intensity-dl">
+                        <div class="intensity-row">
+                          <dt>Intensitas Ringan</dt>
+                          <dd>&lt; 100 kkal dan HR &lt; 98 bpm</dd>
                         </div>
-                        <div class="flex justify-between items-baseline gap-3 pb-1.5 border-b border-hairline">
-                          <dt class="text-muted shrink-0">Intensitas Sedang</dt>
-                          <dd class="font-mono text-right">100 - 199 kkal / HR 98 - 119</dd>
+                        <div class="intensity-row">
+                          <dt>Intensitas Sedang</dt>
+                          <dd>100 - 199 kkal / HR 98 - 119</dd>
                         </div>
-                        <div class="flex justify-between items-baseline gap-3">
-                          <dt class="text-muted shrink-0">Intensitas Tinggi</dt>
-                          <dd class="font-mono text-right">&ge; 200 kkal atau HR &ge; 120</dd>
+                        <div class="intensity-row">
+                          <dt>Intensitas Tinggi</dt>
+                          <dd>&ge; 200 kkal atau HR &ge; 120</dd>
                         </div>
                       </dl>
                     </div>
@@ -1029,102 +349,90 @@
           </section>
 
           <!-- MENU 2: PENCARI MENU & NUTRISI (KNN) -->
-          <section id="panel-knn" data-panel="knn" class="hidden space-y-6">
-            <div class="app-card p-6 sm:p-7">
-              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-5 border-b border-hairline">
+          <section id="panel-knn" data-panel="knn" class="section-stack hidden">
+            <div class="app-card app-card--padded">
+              <div class="card-head--flush header-row">
                 <div>
-                  <h2 class="display-heading text-lg text-ink">Target Makronutrisi</h2>
-                  <p class="text-[13px] text-muted mt-0.5">
+                  <h2 class="display-heading card-title">Target Makronutrisi</h2>
+                  <p class="card-desc">
                     Skala mengikuti Food.com: Kalori dalam kkal, enam fitur lainnya dalam % Daily Value (% DV).
                   </p>
                 </div>
-                <div class="flex flex-wrap gap-1.5" role="group" aria-label="Target contoh makronutrisi">
-                  <button type="button" data-knn-preset="high-protein" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    High-Protein
-                  </button>
-                  <button type="button" data-knn-preset="low-carb" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Low-Carb
-                  </button>
-                  <button type="button" data-knn-preset="balanced" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Balanced
-                  </button>
-                  <button type="button" data-knn-preset="high-calorie" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    High-Calorie
-                  </button>
+                <div class="preset-group" role="group" aria-label="Target contoh makronutrisi">
+                  <button type="button" data-knn-preset="high-protein" class="btn-preset">High-Protein</button>
+                  <button type="button" data-knn-preset="low-carb" class="btn-preset">Low-Carb</button>
+                  <button type="button" data-knn-preset="balanced" class="btn-preset">Balanced</button>
+                  <button type="button" data-knn-preset="high-calorie" class="btn-preset">High-Calorie</button>
                 </div>
               </div>
 
-              <div id="knn-error-summary" class="hidden mt-4" tabindex="-1" role="alert"></div>
+              <div id="knn-error-summary" class="live-slot" tabindex="-1" role="alert"></div>
 
-              <form id="form-knn" class="mt-6" novalidate>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+              <form id="form-knn" novalidate>
+                <div class="grid-4-fields">
                   <div>
-                    <label for="knn-calories" class="block text-[13px] font-medium text-muted mb-1.5">Kalori (kkal)</label>
-                    <input id="knn-calories" name="calories" type="number" step="1" min="0" max="5000" placeholder="0 - 5000" aria-describedby="knn-calories-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-calories-error" class="field-error hidden" aria-live="polite"></p>
-                  </div>
-                  <div>
-                    <label for="knn-fat" class="block text-[13px] font-medium text-muted mb-1.5">Lemak Total (% DV)</label>
-                    <input id="knn-fat" name="fat" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-fat-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-fat-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-calories" class="field-label">Kalori (kkal)</label>
+                    <input id="knn-calories" name="calories" type="number" step="1" min="0" max="5000" placeholder="0 - 5000" aria-describedby="knn-calories-error" class="field-control field-control--num" required />
+                    <p id="knn-calories-error" class="field-error" aria-live="polite"></p>
                   </div>
                   <div>
-                    <label for="knn-sugar" class="block text-[13px] font-medium text-muted mb-1.5">Gula (% DV)</label>
-                    <input id="knn-sugar" name="sugar" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sugar-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-sugar-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-fat" class="field-label">Lemak Total (% DV)</label>
+                    <input id="knn-fat" name="fat" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-fat-error" class="field-control field-control--num" required />
+                    <p id="knn-fat-error" class="field-error" aria-live="polite"></p>
                   </div>
                   <div>
-                    <label for="knn-sodium" class="block text-[13px] font-medium text-muted mb-1.5">Sodium (% DV)</label>
-                    <input id="knn-sodium" name="sodium" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sodium-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-sodium-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-sugar" class="field-label">Gula (% DV)</label>
+                    <input id="knn-sugar" name="sugar" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sugar-error" class="field-control field-control--num" required />
+                    <p id="knn-sugar-error" class="field-error" aria-live="polite"></p>
                   </div>
                   <div>
-                    <label for="knn-protein" class="block text-[13px] font-medium text-muted mb-1.5">Protein (% DV)</label>
-                    <input id="knn-protein" name="protein" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-protein-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-protein-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-sodium" class="field-label">Sodium (% DV)</label>
+                    <input id="knn-sodium" name="sodium" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sodium-error" class="field-control field-control--num" required />
+                    <p id="knn-sodium-error" class="field-error" aria-live="polite"></p>
                   </div>
                   <div>
-                    <label for="knn-sat-fat" class="block text-[13px] font-medium text-muted mb-1.5">Lemak Jenuh (% DV)</label>
-                    <input id="knn-sat-fat" name="sat_fat" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sat-fat-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-sat-fat-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-protein" class="field-label">Protein (% DV)</label>
+                    <input id="knn-protein" name="protein" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-protein-error" class="field-control field-control--num" required />
+                    <p id="knn-protein-error" class="field-error" aria-live="polite"></p>
                   </div>
                   <div>
-                    <label for="knn-carbs" class="block text-[13px] font-medium text-muted mb-1.5">Karbohidrat (% DV)</label>
-                    <input id="knn-carbs" name="carbs" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-carbs-error" class="field-control w-full min-h-[46px] px-3.5 text-[15px] font-mono tabular-nums placeholder:text-muted" required />
-                    <p id="knn-carbs-error" class="field-error hidden" aria-live="polite"></p>
+                    <label for="knn-sat-fat" class="field-label">Lemak Jenuh (% DV)</label>
+                    <input id="knn-sat-fat" name="sat_fat" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-sat-fat-error" class="field-control field-control--num" required />
+                    <p id="knn-sat-fat-error" class="field-error" aria-live="polite"></p>
                   </div>
-                  <div class="sm:pt-6">
-                    <button
-                      id="btn-submit-knn"
-                      type="submit"
-                      class="btn-primary w-full min-h-[46px] px-4 py-2.5 text-[15px]"
-                    >
-                      Cari Menu &amp; Klasifikasi
-                    </button>
+                  <div>
+                    <label for="knn-carbs" class="field-label">Karbohidrat (% DV)</label>
+                    <input id="knn-carbs" name="carbs" type="number" step="0.5" min="0" max="500" placeholder="0 - 500" aria-describedby="knn-carbs-error" class="field-control field-control--num" required />
+                    <p id="knn-carbs-error" class="field-error" aria-live="polite"></p>
                   </div>
+                </div>
+                <div class="form-actions">
+                  <button id="btn-submit-knn" type="submit" class="btn-primary">
+                    Cari Menu &amp; Klasifikasi
+                  </button>
                 </div>
               </form>
             </div>
 
             <div id="knn-result-container" aria-live="polite">
-              <div class="app-card p-6 sm:p-7">
-                <h2 class="display-heading text-base text-ink">Aturan 4 Kategori Diet pada 5.000 Resep Food.com</h2>
-                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[13px]">
-                  <div class="app-inset p-4">
-                    <p class="font-medium text-positive-700">High-Protein</p>
-                    <p class="mt-1 text-ink">Protein &ge; 30% DV dan Kalori &le; 500 kkal</p>
+              <div class="app-card app-card--padded stack-md">
+                <h2 class="display-heading card-title--sm">Aturan 4 Kategori Diet pada 5.000 Resep Food.com</h2>
+                <div class="grid-knn-rules">
+                  <div class="app-inset">
+                    <p class="rule-tile-title rule-tile-title--accent">High-Protein</p>
+                    <p class="rule-tile-desc">Protein &ge; 30% DV dan Kalori &le; 500 kkal</p>
                   </div>
-                  <div class="app-inset p-4">
-                    <p class="font-medium text-harbour-700">Low-Carb</p>
-                    <p class="mt-1 text-ink">Karbohidrat &le; 15% DV dan Gula &le; 10% DV</p>
+                  <div class="app-inset">
+                    <p class="rule-tile-title">Low-Carb</p>
+                    <p class="rule-tile-desc">Karbohidrat &le; 15% DV dan Gula &le; 10% DV</p>
                   </div>
-                  <div class="app-inset p-4">
-                    <p class="font-medium text-negative-700">High-Calorie</p>
-                    <p class="mt-1 text-ink">Kalori &ge; 600 kkal per porsi</p>
+                  <div class="app-inset">
+                    <p class="rule-tile-title rule-tile-title--warm">High-Calorie</p>
+                    <p class="rule-tile-desc">Kalori &ge; 600 kkal per porsi</p>
                   </div>
-                  <div class="app-inset p-4">
-                    <p class="font-medium text-ink">Balanced</p>
-                    <p class="mt-1 text-ink">Profil nutrisi seimbang di luar tiga kategori khusus</p>
+                  <div class="app-inset">
+                    <p class="rule-tile-title">Balanced</p>
+                    <p class="rule-tile-desc">Profil nutrisi seimbang di luar tiga kategori khusus</p>
                   </div>
                 </div>
               </div>
@@ -1132,36 +440,27 @@
           </section>
 
           <!-- MENU 3: KLASIFIKASI RESEP (NAIVE BAYES) -->
-          <section id="panel-naive-bayes" data-panel="naive-bayes" class="hidden space-y-6">
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-              <div class="xl:col-span-6 app-card p-6 sm:p-7">
-                <div class="pb-5 border-b border-hairline">
-                  <h2 class="display-heading text-lg text-ink">Nama Masakan &amp; Daftar Bahan</h2>
-                  <p class="text-[13px] text-muted mt-0.5">
-                    Gunakan istilah bahan berbahasa Inggris agar cocok dengan kosakata TF-IDF Food.com.
-                  </p>
-                </div>
-
-                <div class="mt-5 flex flex-wrap gap-1.5" role="group" aria-label="Contoh teks bahan resep">
-                  <button type="button" data-nb-preset="chicken" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Grilled Chicken
-                  </button>
-                  <button type="button" data-nb-preset="salad" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Spinach Omelette
-                  </button>
-                  <button type="button" data-nb-preset="pasta" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Creamy Cheese Pasta
-                  </button>
-                  <button type="button" data-nb-preset="soup" class="btn-preset min-h-[44px] sm:min-h-[38px] text-[13px] px-3 py-1.5">
-                    Vegetable Soup
-                  </button>
-                </div>
-
-                <form id="form-nb" class="mt-5 space-y-5" novalidate>
+          <section id="panel-naive-bayes" data-panel="naive-bayes" class="section-stack hidden">
+            <div class="grid-split-nb">
+              <div class="app-card app-card--padded">
+                <div class="card-head--flush stack-sm">
                   <div>
-                    <label for="nb-recipe-text" class="block text-[13px] font-medium text-muted mb-1.5">
-                      Teks Resep &amp; Bahan
-                    </label>
+                    <h2 class="display-heading card-title">Nama Masakan &amp; Daftar Bahan</h2>
+                    <p class="card-desc">
+                      Gunakan istilah bahan berbahasa Inggris agar cocok dengan kosakata TF-IDF Food.com.
+                    </p>
+                  </div>
+                  <div class="preset-group" role="group" aria-label="Contoh teks bahan resep">
+                    <button type="button" data-nb-preset="chicken" class="btn-preset">Grilled Chicken</button>
+                    <button type="button" data-nb-preset="salad" class="btn-preset">Spinach Omelette</button>
+                    <button type="button" data-nb-preset="pasta" class="btn-preset">Creamy Cheese Pasta</button>
+                    <button type="button" data-nb-preset="soup" class="btn-preset">Vegetable Soup</button>
+                  </div>
+                </div>
+
+                <form id="form-nb" class="stack-md" novalidate>
+                  <div>
+                    <label for="nb-recipe-text" class="field-label">Teks Resep &amp; Bahan</label>
                     <textarea
                       id="nb-recipe-text"
                       name="recipe_text"
@@ -1169,39 +468,29 @@
                       maxlength="5000"
                       placeholder="grilled chicken breast, olive oil, garlic, spinach, lemon juice, salt, black pepper"
                       aria-describedby="nb-recipe-text-error"
-                      class="field-control w-full p-3.5 text-[15px] leading-relaxed placeholder:text-muted"
+                      class="field-control field-control--textarea"
                       required
                     ></textarea>
-                    <p id="nb-recipe-text-error" class="field-error hidden" aria-live="polite"></p>
+                    <p id="nb-recipe-text-error" class="field-error" aria-live="polite"></p>
                   </div>
 
-                  <div class="flex flex-wrap items-center gap-3">
-                    <button
-                      id="btn-submit-nb"
-                      type="submit"
-                      class="btn-primary min-h-[46px] px-6 py-2.5 text-[15px]"
-                    >
-                      Klasifikasikan Resep
-                    </button>
-                    <button
-                      type="reset"
-                      id="btn-reset-nb"
-                      class="btn-secondary min-h-[46px] px-5 py-2.5 text-[15px]"
-                    >
-                      Bersihkan
-                    </button>
+                  <div class="action-row action-row--lg">
+                    <button id="btn-submit-nb" type="submit" class="btn-primary">Klasifikasikan Resep</button>
+                    <button type="reset" id="btn-reset-nb" class="btn-secondary">Bersihkan</button>
                   </div>
                 </form>
               </div>
 
-              <div class="xl:col-span-6 app-card p-6 sm:p-7">
-                <h2 class="display-heading text-lg text-ink pb-5 border-b border-hairline">
-                  Hasil Klasifikasi &amp; Probabilitas
-                </h2>
-                <div id="nb-result-container" class="mt-5" aria-live="polite">
-                  <div class="space-y-3 text-[15px] text-ink">
-                    <p>Tempelkan nama masakan beserta daftar bahannya, lalu tekan <strong class="font-medium">Klasifikasikan Resep</strong>.</p>
-                    <p class="text-[13px] text-muted leading-relaxed">
+              <div class="app-card app-card--padded">
+                <div class="card-head--flush">
+                  <h2 class="display-heading card-title">Hasil Klasifikasi &amp; Probabilitas</h2>
+                </div>
+                <div id="nb-result-container" aria-live="polite">
+                  <div class="stack-sm text-sm">
+                    <p>
+                      Tempelkan nama masakan beserta daftar bahannya, lalu tekan <strong>Klasifikasikan Resep</strong>.
+                    </p>
+                    <p class="text-muted">
                       Teks diubah menjadi vektor bobot TF-IDF (maksimal 3.000 kata) lalu dihitung probabilitasnya untuk empat kategori diet beserta daftar kata kunci bahan yang dikenali model.
                     </p>
                   </div>
@@ -1211,68 +500,43 @@
           </section>
 
           <!-- MENU 4: RIWAYAT AKTIVITAS -->
-          <section id="panel-history" data-panel="history" class="hidden space-y-5">
-            <div class="app-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-              <div id="history-filter-group" class="m-tabs flex flex-wrap items-center gap-1" role="group" aria-label="Filter riwayat berdasarkan algoritma">
+          <section id="panel-history" data-panel="history" class="section-stack hidden">
+            <div class="app-card toolbar-card">
+              <div id="history-filter-group" class="m-tabs" role="group" aria-label="Filter riwayat berdasarkan algoritma">
                 <span class="m-tab-ind" aria-hidden="true"></span>
-                <button type="button" data-history-filter="" aria-pressed="true" class="filter-btn min-h-[44px] px-3.5 py-2 text-[13px] font-medium text-ink">
-                  Semua (<span data-count-all class="font-mono">0</span>)
+                <button type="button" data-history-filter="" aria-pressed="true" class="filter-btn">
+                  Semua (<span data-count-all class="font-mono-num">0</span>)
                 </button>
-                <button type="button" data-history-filter="Linear Regression" aria-pressed="false" class="filter-btn min-h-[44px] px-3.5 py-2 text-[13px] font-medium text-ink">
-                  Linear Regression (<span data-count-lr class="font-mono">0</span>)
+                <button type="button" data-history-filter="Linear Regression" aria-pressed="false" class="filter-btn">
+                  Linear Regression (<span data-count-lr class="font-mono-num">0</span>)
                 </button>
-                <button type="button" data-history-filter="KNN" aria-pressed="false" class="filter-btn min-h-[44px] px-3.5 py-2 text-[13px] font-medium text-ink">
-                  KNN (<span data-count-knn class="font-mono">0</span>)
+                <button type="button" data-history-filter="KNN" aria-pressed="false" class="filter-btn">
+                  KNN (<span data-count-knn class="font-mono-num">0</span>)
                 </button>
-                <button type="button" data-history-filter="Naive Bayes" aria-pressed="false" class="filter-btn min-h-[44px] px-3.5 py-2 text-[13px] font-medium text-ink">
-                  Naive Bayes (<span data-count-nb class="font-mono">0</span>)
+                <button type="button" data-history-filter="Naive Bayes" aria-pressed="false" class="filter-btn">
+                  Naive Bayes (<span data-count-nb class="font-mono-num">0</span>)
                 </button>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <button
-                  id="btn-refresh-history"
-                  type="button"
-                  class="btn-secondary min-h-[44px] px-4 py-2 text-[13px]"
-                >
-                  Muat Ulang
-                </button>
-                <button
-                  id="btn-clear-history"
-                  type="button"
-                  class="btn-danger min-h-[44px] px-4 py-2 text-[13px]"
-                >
-                  Hapus Terfilter
-                </button>
+              <div class="action-row">
+                <button id="btn-refresh-history" type="button" class="btn-secondary">Muat Ulang</button>
+                <button id="btn-clear-history" type="button" class="btn-danger">Hapus Terfilter</button>
               </div>
             </div>
 
-            <div id="history-feedback" class="hidden" aria-live="polite"></div>
+            <div id="history-feedback" tabindex="-1" aria-live="polite"></div>
 
-            <div class="app-card overflow-hidden">
-              <div id="history-content" class="overflow-x-auto">
-                <div class="p-6 text-sm text-muted">Memuat catatan riwayat...</div>
+            <div class="app-card app-card--clipped">
+              <div id="history-content" class="table-scroll">
+                <div class="app-card--padded text-sm text-muted">Memuat catatan riwayat...</div>
               </div>
             </div>
           </section>
 
-          <!-- MENU 5: EVALUASI MODEL -->
-          <section id="panel-evaluation" data-panel="evaluation" class="hidden space-y-6">
-            <div class="app-card overflow-hidden">
-              <div class="px-6 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <div>
-                  <h2 class="display-heading text-base text-ink">Arsitektur 3 Pipeline Machine Learning</h2>
-                  <p class="text-[13px] text-muted mt-0.5">Aliran dataset Kaggle bebas data leakage menuju 3 model terlatih. Gunakan tab di bawah atau klik node model pada diagram untuk berpindah evaluasi.</p>
-                </div>
-                <span class="font-mono text-xs text-muted shrink-0">3 Split · 80:20 · 70:30 · 60:40</span>
-              </div>
-              <div class="panel dg-stage" style="--p-h: 248px;">
-                <div id="ml-arch-diagram" class="dg" data-active-tab="lr"></div>
-              </div>
-            </div>
-
-            <div class="app-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-              <div id="eval-tablist" class="m-tabs flex flex-wrap gap-1" role="tablist" aria-label="Pilih algoritma evaluasi">
+          <!-- MENU 5: EVALUASI MODEL (Metrik & Grafik langsung di atas layar) -->
+          <section id="panel-evaluation" data-panel="evaluation" class="section-stack hidden">
+            <div class="app-card toolbar-card">
+              <div id="eval-tablist" class="m-tabs" role="tablist" aria-label="Pilih algoritma evaluasi">
                 <span class="m-tab-ind" aria-hidden="true"></span>
                 <button
                   id="tab-btn-lr"
@@ -1282,7 +546,7 @@
                   aria-selected="true"
                   aria-controls="eval-pane-lr"
                   data-eval-tab="lr"
-                  class="eval-tab min-h-[44px] px-4 py-2 text-sm font-medium text-ink"
+                  class="eval-tab"
                 >
                   Linear Regression
                 </button>
@@ -1294,7 +558,7 @@
                   aria-selected="false"
                   aria-controls="eval-pane-knn"
                   data-eval-tab="knn"
-                  class="eval-tab min-h-[44px] px-4 py-2 text-sm font-medium text-ink"
+                  class="eval-tab"
                 >
                   K-Nearest Neighbors (KNN)
                 </button>
@@ -1306,34 +570,48 @@
                   aria-selected="false"
                   aria-controls="eval-pane-nb"
                   data-eval-tab="nb"
-                  class="eval-tab min-h-[44px] px-4 py-2 text-sm font-medium text-ink"
+                  class="eval-tab"
                 >
                   Naive Bayes
                 </button>
               </div>
 
-              <div class="flex flex-wrap items-center gap-3">
-                <span id="metrics-timestamp" class="text-xs text-muted font-mono"></span>
-                <button
-                  id="btn-reload-metrics"
-                  type="button"
-                  class="btn-secondary min-h-[44px] px-4 py-2 text-[13px]"
-                >
-                  Muat Ulang Metrik
-                </button>
+              <div class="action-row">
+                <span id="metrics-timestamp" class="text-xs text-muted font-mono-num"></span>
+                <button id="btn-reload-metrics" type="button" class="btn-secondary">Muat Ulang Metrik</button>
               </div>
             </div>
 
             <div id="eval-empty-or-error" class="hidden"></div>
 
             <div id="eval-panes-wrapper" class="hidden">
-              <div id="eval-pane-lr" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-lr" class="space-y-6"></div>
-              <div id="eval-pane-knn" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-knn" class="hidden space-y-6"></div>
-              <div id="eval-pane-nb" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-nb" class="hidden space-y-6"></div>
+              <div id="eval-pane-lr" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-lr" class="section-stack"></div>
+              <div id="eval-pane-knn" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-knn" class="section-stack hidden"></div>
+              <div id="eval-pane-nb" role="tabpanel" tabindex="0" aria-labelledby="tab-btn-nb" class="section-stack hidden"></div>
+            </div>
+
+            <!-- Compact Keyboard-Accessible Pipeline Architecture Overview -->
+            <div class="app-card app-card--clipped">
+              <div class="card-head">
+                <div>
+                  <h2 class="display-heading card-title--sm">Alur 3 Pipeline Eksperimen (Bebas Data Leakage)</h2>
+                  <p class="card-desc">
+                    Ringkasan jalur dataset Kaggle ke tiga model terlatih. Pilih salah satu model di kolom kanan untuk membuka evaluasinya.
+                  </p>
+                </div>
+              </div>
+              <div id="ml-pipeline-overview" class="pipeline-flow"></div>
             </div>
           </section>
         </div>
       </main>
+
+      <footer class="workspace-footer">
+        <div class="workspace-inner footer-row">
+          <p>Fitness &amp; Nutrition Smart Tracker. Dataset: Kaggle Calories Burnt &amp; Food.com Recipes.</p>
+          <p id="footer-storage-mode">Mode penyimpanan: Database SQLite lokal</p>
+        </div>
+      </footer>
     </div>
   </div>
 
@@ -1343,24 +621,30 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="lightbox-title"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/75 p-4"
+    class="modal-backdrop hidden"
   >
-    <div class="app-card max-w-5xl w-full max-h-[92vh] overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-hairline">
-        <h2 id="lightbox-title" class="display-heading text-base text-ink">Grafik Evaluasi</h2>
+    <div class="modal-panel modal-panel--lightbox">
+      <div class="modal-header">
+        <h2 id="lightbox-title" class="display-heading card-title--sm">Grafik Evaluasi</h2>
         <button
           id="lightbox-close-btn"
           type="button"
           aria-label="Tutup tampilan perbesar grafik"
-          class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-ink hover:bg-linen"
+          class="btn-ghost btn-icon"
         >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12" />
           </svg>
         </button>
       </div>
-      <div class="p-4 overflow-auto flex justify-center bg-linen">
-        <img id="lightbox-image" alt="Grafik evaluasi model" class="max-w-full max-h-[78vh] h-auto object-contain rounded-lg" />
+      <div class="modal-body-img">
+        <img
+          id="lightbox-image"
+          width="900"
+          height="620"
+          alt="Grafik evaluasi model"
+          class="lightbox-img"
+        />
       </div>
     </div>
   </div>
@@ -1371,31 +655,19 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="confirm-modal-title"
-    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
+    aria-describedby="confirm-modal-desc"
+    class="modal-backdrop hidden"
   >
-    <div class="app-card max-w-md w-full p-6 space-y-4">
-      <h2 id="confirm-modal-title" class="display-heading text-lg text-ink">Hapus Riwayat</h2>
+    <div class="modal-panel modal-panel--confirm">
+      <h2 id="confirm-modal-title" class="display-heading card-title">Hapus Riwayat</h2>
       <p id="confirm-modal-desc" class="text-sm text-muted"></p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button
-          id="confirm-cancel-btn"
-          type="button"
-          class="btn-secondary min-h-[44px] px-4 py-2 text-sm"
-        >
-          Batal
-        </button>
-        <button
-          id="confirm-accept-btn"
-          type="button"
-          class="min-h-[44px] px-4 py-2 rounded-lg bg-red-700 text-white text-sm font-medium hover:bg-red-800 transition-colors"
-        >
-          Hapus Data
-        </button>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" type="button" class="btn-secondary">Batal</button>
+        <button id="confirm-accept-btn" type="button" class="btn-danger-solid">Hapus Data</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/static/vendor/taste/diagrams/diagram.js"></script>
   <script defer src="/static/js/evaluation.js"></script>
   <script defer src="/static/js/main.js"></script>
 </body>

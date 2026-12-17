@@ -29,6 +29,7 @@ from ml.train_all_models import NUTRITION_COLS, RANDOM_STATE
 MODELS_DIR = PROJECT_ROOT / "models"
 EVAL_DIR = PROJECT_ROOT / "static" / "eval"
 STATIC_JS_DIR = PROJECT_ROOT / "static" / "js"
+STATIC_CSS_DIR = PROJECT_ROOT / "static" / "css"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 DOCS_DIR = PROJECT_ROOT / "docs"
 
@@ -152,10 +153,11 @@ def _export_metrics_and_charts(data_dir: Path, docs_eval_dir: Path) -> None:
 
 def _build_docs_html(docs_dir: Path) -> None:
     html = (TEMPLATES_DIR / "index.html").read_text(encoding="utf-8")
-    # Convert absolute /static/vendor/taste/... links to relative paths for GitHub Pages
-    if "/static/vendor/taste/" not in html:
-        raise RuntimeError("Vendor taste asset paths not found in templates/index.html")
-    html = html.replace("/static/vendor/taste/", "vendor/taste/")
+    css_target = '<link rel="stylesheet" href="/static/css/app.css" />'
+    css_replacement = '<link rel="stylesheet" href="css/app.css" />'
+    if css_target not in html:
+        raise RuntimeError("Local stylesheet anchor not found in templates/index.html")
+    html = html.replace(css_target, css_replacement)
 
     # Convert absolute /static/js/... script paths to relative paths + inject static-engine.js before main.js
     target = (
@@ -170,25 +172,35 @@ def _build_docs_html(docs_dir: Path) -> None:
     if target not in html:
         raise RuntimeError("Script tag anchor not found in templates/index.html")
     html = html.replace(target, replacement)
-    # Clarify persistence label in sidebar sub-caption for public GitHub Pages mode
-    caption_target = '<span id="sidebar-storage-caption" class="block text-xs text-muted-rail font-normal mt-0.5">Database SQLite</span>'
-    caption_replacement = '<span id="sidebar-storage-caption" class="block text-xs text-muted-rail font-normal mt-0.5">Penyimpanan Browser</span>'
+
+    # Clarify persistence labels for public GitHub Pages mode
+    caption_target = '<span id="sidebar-storage-caption" class="nav-caption">Database SQLite</span>'
+    caption_replacement = '<span id="sidebar-storage-caption" class="nav-caption">Penyimpanan Browser</span>'
     if caption_target not in html:
         raise RuntimeError("Sidebar storage caption anchor not found in templates/index.html")
     html = html.replace(caption_target, caption_replacement)
-    (docs_dir / "index.html").write_text(html, encoding="utf-8")
+
+    footer_target = '<p id="footer-storage-mode">Mode penyimpanan: Database SQLite lokal</p>'
+    footer_replacement = '<p id="footer-storage-mode">Mode penyimpanan: Penyimpanan browser lokal (GitHub Pages)</p>'
+    if footer_target not in html:
+        raise RuntimeError("Footer storage mode anchor not found in templates/index.html")
+    html = html.replace(footer_target, footer_replacement)
+    (docs_dir / "index.html").write_text(html, encoding="utf-8", newline="\n")
 
 
 def export_static_site(docs_dir: Path = DOCS_DIR) -> None:
     """Build the complete static GitHub Pages bundle under docs/."""
     data_dir = docs_dir / "data"
     js_dir = docs_dir / "js"
+    css_dir = docs_dir / "css"
     eval_dir = docs_dir / "eval"
-    vendor_src = PROJECT_ROOT / "static" / "vendor" / "taste"
-    vendor_dst = docs_dir / "vendor" / "taste"
+    stale_vendor_dir = docs_dir / "vendor"
 
-    for d in (docs_dir, data_dir, js_dir, eval_dir):
+    for d in (docs_dir, data_dir, js_dir, css_dir, eval_dir):
         d.mkdir(parents=True, exist_ok=True)
+
+    if stale_vendor_dir.exists():
+        shutil.rmtree(stale_vendor_dir)
 
     (docs_dir / ".nojekyll").write_text("", encoding="utf-8")
 
@@ -197,12 +209,7 @@ def export_static_site(docs_dir: Path = DOCS_DIR) -> None:
     _export_nb(data_dir)
     _export_metrics_and_charts(data_dir, eval_dir)
 
-    if not vendor_src.exists():
-        raise FileNotFoundError(f"Required taste-skill vendor directory missing: {vendor_src}")
-    if vendor_dst.exists():
-        shutil.rmtree(vendor_dst)
-    shutil.copytree(vendor_src, vendor_dst)
-
+    shutil.copy2(STATIC_CSS_DIR / "app.css", css_dir / "app.css")
     shutil.copy2(STATIC_JS_DIR / "main.js", js_dir / "main.js")
     shutil.copy2(STATIC_JS_DIR / "evaluation.js", js_dir / "evaluation.js")
     source_static_engine = DOCS_DIR / "js" / "static-engine.js"

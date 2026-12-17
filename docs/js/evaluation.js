@@ -1,4 +1,6 @@
-/* Evaluation tab renderer for Menu 5: taste-skill linen-harbour metrics strip, tables, and charts. */
+/* Evaluation renderer for Menu 5: metrics strip, comparison tables, static Matplotlib charts,
+ * and keyboard-accessible pipeline overview following DESIGN.md.
+ */
 
 (() => {
   'use strict';
@@ -25,143 +27,152 @@
     return typeof url === 'string' && /^(?:\/static\/eval\/|eval\/)[A-Za-z0-9._-]+\.png$/.test(url);
   }
 
-  let archDiagramInstance = null;
-  let archMountTimer = null;
+  function renderPipelineOverview(metrics, activeTab = 'lr') {
+    const container = document.getElementById('ml-pipeline-overview');
+    if (!container) return;
 
-  function buildArchDiagramSpec(metrics) {
     const ds = metrics?.dataset_summary || {};
     const lr = metrics?.linear_regression || {};
     const knn = metrics?.knn || {};
     const nb = metrics?.naive_bayes || {};
-    const calRows = ds.calories_rows ? `${Number(ds.calories_rows).toLocaleString('id-ID')} sesi` : '15.000 sesi';
-    const recRows = ds.recipes_rows ? `${Number(ds.recipes_rows).toLocaleString('id-ID')} resep` : '5.000 resep';
-    const lrR2 = lr.best_metrics?.r2_score != null ? `R² ${formatNumber(lr.best_metrics.r2_score, 4)}` : 'Regresi kkal';
-    const knnSub =
+
+    const calRows = ds.calories_rows
+      ? `${Number(ds.calories_rows).toLocaleString('id-ID')} baris gabungan (User_ID)`
+      : 'Data sesi latihan dan kalori';
+    const recRows = ds.recipes_rows
+      ? `${Number(ds.recipes_rows).toLocaleString('id-ID')} sampel resep bersih`
+      : 'Data resep dan profil makronutrisi';
+
+    const lrMetric =
+      lr.best_metrics?.r2_score != null ? `R² ${formatNumber(lr.best_metrics.r2_score, 4)}` : 'Regresi kkal';
+    const knnMetric =
       knn.best_k != null && knn.accuracy_80_20 != null
-        ? `K=${knn.best_k} · ${formatNumber(knn.accuracy_80_20 * 100, 1)}%`
+        ? `K=${knn.best_k}, ${formatNumber(knn.accuracy_80_20 * 100, 1)}%`
         : 'Klasifikasi & Top-5';
-    const nbSub =
+    const nbMetric =
       nb.best_metrics?.accuracy != null
-        ? `${nb.best_variant || 'Naive Bayes'} · ${formatNumber(nb.best_metrics.accuracy * 100, 1)}%`
+        ? `${formatNumber(nb.best_metrics.accuracy * 100, 1)}%`
         : 'TF-IDF 3.000';
 
-    return {
-      layout: 'bowtie',
-      ground: 'dots glow',
-      size: 'band',
-      motion: { cycle: 3.4 },
-      alt: 'Diagram arsitektur aliran dataset exercise.csv, calories.csv, dan RAW_recipes.csv melalui Pipeline ML bebas leakage menuju Linear Regression, KNN, dan Naive Bayes.',
-      sources: [
-        { id: 'src-ex', label: 'exercise.csv', icon: 'ui:activity', sub: calRows },
-        { id: 'src-cal', label: 'calories.csv', icon: 'ui:flame', sub: 'Target kalori' },
-        { id: 'src-food', label: 'RAW_recipes.csv', icon: 'ui:database', sub: recRows },
-      ],
-      core: {
-        id: 'core',
-        label: 'Pipeline ML',
-        icon: 'ui:cpu',
-        kind: 'core-pill',
-      },
-      targets: [
-        { id: 'lr', label: 'Linear Regression', icon: 'ui:trending-up', sub: lrR2, done: true },
-        { id: 'knn', label: 'KNN Nutrisi', icon: 'ui:git-branch', sub: knnSub, done: true },
-        { id: 'nb', label: 'Naive Bayes', icon: 'ui:file-text', sub: nbSub, done: true },
-      ],
-    };
+    const models = [
+      { id: 'lr', name: 'Linear Regression', detail: 'Prediksi kalori terbakar', metric: lrMetric },
+      { id: 'knn', name: 'K-Nearest Neighbors', detail: 'Kategori diet & 5 menu terdekat', metric: knnMetric },
+      { id: 'nb', name: 'Naive Bayes', detail: nb.best_variant || 'Klasifikasi teks bahan', metric: nbMetric },
+    ];
+
+    const modelButtons = models
+      .map(
+        (item) => `
+          <button
+            type="button"
+            class="pipeline-model-btn"
+            data-pipeline-tab="${escapeHtml(item.id)}"
+            aria-pressed="${item.id === activeTab ? 'true' : 'false'}"
+          >
+            <span>
+              <span class="pipeline-item-name" style="display:block;">${escapeHtml(item.name)}</span>
+              <span class="pipeline-item-meta" style="display:block;">${escapeHtml(item.detail)}</span>
+            </span>
+            <span class="pipeline-model-metric">${escapeHtml(item.metric)}</span>
+          </button>
+        `
+      )
+      .join('');
+
+    container.innerHTML = `
+      <div class="pipeline-stage">
+        <p class="pipeline-stage-label">1. Sumber Dataset</p>
+        <div class="pipeline-item">
+          <p class="pipeline-item-name">exercise.csv + calories.csv</p>
+          <p class="pipeline-item-meta">${escapeHtml(calRows)}</p>
+        </div>
+        <div class="pipeline-item">
+          <p class="pipeline-item-name">RAW_recipes.csv (Food.com)</p>
+          <p class="pipeline-item-meta">${escapeHtml(recRows)}</p>
+        </div>
+      </div>
+
+      <div class="pipeline-stage">
+        <p class="pipeline-stage-label">2. Prapemrosesan Tanpa Leakage</p>
+        <div class="pipeline-core">
+          <p class="pipeline-item-name">Eksperimen 3 Skenario Split</p>
+          <ul class="pipeline-core-list">
+            <li>Pembagian latih dan uji: 80:20, 70:30, dan 60:40.</li>
+            <li>StandardScaler dan MinMaxScaler hanya di-fit pada data latih.</li>
+            <li>TF-IDF maksimal 3.000 fitur hanya di-fit pada data latih.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pipeline-stage">
+        <p class="pipeline-stage-label">3. Pilih Evaluasi Model</p>
+        ${modelButtons}
+      </div>
+    `;
   }
 
-  function mountArchitectureDiagram(metrics) {
-    const el = document.getElementById('ml-arch-diagram');
-    if (!el) return;
-    if (archMountTimer) {
-      clearTimeout(archMountTimer);
-      archMountTimer = null;
-    }
-    const spec = buildArchDiagramSpec(metrics);
-    const tryMount = (attempt = 0) => {
-      if (window.TPDiagram && typeof window.TPDiagram.mount === 'function') {
-        if (archDiagramInstance && typeof archDiagramInstance.destroy === 'function') {
-          archDiagramInstance.destroy();
-          archDiagramInstance = null;
-        }
-        archDiagramInstance = window.TPDiagram.mount(el, spec);
-        return;
-      }
-      if (attempt < 40) {
-        archMountTimer = setTimeout(() => tryMount(attempt + 1), 80);
-      } else {
-        el.innerHTML =
-          '<div class="p-6 text-xs text-muted">Alur data: exercise.csv + calories.csv + RAW_recipes.csv &rarr; Pipeline ML &rarr; Linear Regression, KNN Nutrisi, Naive Bayes.</div>';
-      }
-    };
-    tryMount(0);
+  function syncPipelineActiveState(activeTab) {
+    document.querySelectorAll('[data-pipeline-tab]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.pipelineTab === activeTab));
+    });
   }
 
   function renderMetricStrip(items) {
-    const colsClass = items.length === 3 ? 'md:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4';
+    const modClass = items.length === 3 ? 'metric-strip--3' : 'metric-strip--4';
     const cells = items
       .map((item, idx) => {
-        const emphasis = idx === 0 ? 'surface-deep text-linen' : 'bg-card text-ink';
-        const labelCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
-        const valueCls = idx === 0 ? 'text-linen' : item.accent ? 'text-harbour-700' : 'text-ink';
-        const subCls = idx === 0 ? 'text-muted-inv' : 'text-muted';
-        const hasRoll = idx === 0 && typeof item.rollValue === 'number' && Number.isFinite(item.rollValue);
-        const valueMarkup = hasRoll
-          ? `<span class="sr-only">${escapeHtml(item.value)}</span><span aria-hidden="true" data-roll-value="${escapeHtml(item.rollValue)}" data-roll-digits="${escapeHtml(item.rollDigits ?? 2)}" data-roll-suffix="${escapeHtml(item.rollSuffix || '')}">${escapeHtml(item.value)}</span>`
-          : `<span>${escapeHtml(item.value)}</span>`;
-        const unitHtml = item.unit
-          ? ` <span class="text-sm font-sans font-normal ${idx === 0 ? 'text-muted-inv' : 'text-muted'}">${escapeHtml(item.unit)}</span>`
-          : '';
+        const cellClass = idx === 0 ? 'metric-cell metric-cell--lead' : 'metric-cell';
+        const valClass = idx !== 0 && item.accent ? 'metric-value metric-value--accent' : 'metric-value';
+        const unitHtml = item.unit ? ` <span class="metric-unit">${escapeHtml(item.unit)}</span>` : '';
         return `
-          <div class="p-6 ${emphasis}">
-            <p class="text-[13px] font-medium ${labelCls}">${escapeHtml(item.label)}</p>
-            <p class="mt-2.5 font-mono text-2xl sm:text-[30px] leading-none font-medium tabular-nums ${valueCls}">${valueMarkup}${unitHtml}</p>
-            <p class="mt-2.5 text-[13px] ${subCls}">${escapeHtml(item.subtext)}</p>
+          <div class="${cellClass}">
+            <p class="metric-label">${escapeHtml(item.label)}</p>
+            <p class="${valClass}">${escapeHtml(item.value)}${unitHtml}</p>
+            <p class="metric-sub">${escapeHtml(item.subtext)}</p>
           </div>
         `;
       })
       .join('');
 
-    return `
-      <div class="grid grid-cols-1 ${colsClass} gap-px bg-hairline border border-hairline rounded-2xl overflow-hidden">
-        ${cells}
-      </div>
-    `;
+    return `<div class="metric-strip ${modClass}">${cells}</div>`;
   }
 
   function renderChartCard(title, caption, imgInfo, cacheBust) {
     if (!imgInfo || !imgInfo.exists || !isSafeEvalUrl(imgInfo.url)) {
       return `
-        <div class="app-card p-6 flex flex-col justify-center">
-          <h2 class="display-heading text-base text-ink">${escapeHtml(title)}</h2>
-          <p class="mt-2 text-[13px] text-muted">Grafik belum tersedia. Jalankan <code class="font-mono">python ml/train_all_models.py</code> untuk membuatnya.</p>
+        <div class="app-card app-card--padded stack-sm">
+          <h2 class="display-heading card-title--sm">${escapeHtml(title)}</h2>
+          <p class="text-sm text-muted">
+            Grafik belum tersedia. Jalankan <code class="code-cmd">python ml/train_all_models.py</code> untuk membuatnya.
+          </p>
         </div>
       `;
     }
     const src = `${imgInfo.url}?v=${cacheBust}`;
     return `
-      <figure class="app-card chart-card overflow-hidden flex flex-col">
-        <div class="px-6 py-4 border-b border-hairline flex items-center justify-between gap-3">
+      <figure class="app-card app-card--clipped">
+        <figcaption class="card-head">
           <div>
-            <h2 class="display-heading text-base text-ink">${escapeHtml(title)}</h2>
-            <p class="text-[13px] text-muted mt-0.5">${escapeHtml(caption)}</p>
+            <h2 class="display-heading card-title--sm">${escapeHtml(title)}</h2>
+            <p class="card-desc">${escapeHtml(caption)}</p>
           </div>
           <button
             type="button"
             data-zoom-src="${escapeHtml(src)}"
             data-zoom-title="${escapeHtml(title)}"
-            class="btn-preset min-h-[44px] sm:min-h-[38px] shrink-0 px-3.5 py-1.5 text-[13px]"
+            aria-label="Perbesar grafik ${escapeHtml(title)}"
+            class="btn-preset"
           >
             Perbesar
           </button>
-        </div>
-        <div class="m-zoom p-5 bg-card flex items-center justify-center">
+        </figcaption>
+        <div class="chart-body">
           <img
             src="${escapeHtml(src)}"
             alt="${escapeHtml(title)}"
             width="900"
             height="620"
-            class="w-full h-auto max-h-[380px] object-contain"
+            class="chart-img"
           />
         </div>
       </figure>
@@ -173,12 +184,12 @@
     const rows = report.per_class
       .map(
         (item) => `
-          <tr class="border-t border-hairline">
-            <td class="px-5 py-3 text-[13px] font-medium text-ink">${escapeHtml(item.class)}</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.precision, 4))}</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.recall, 4))}</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(item.f1_score, 4))}</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(item.support)}</td>
+          <tr>
+            <td><strong>${escapeHtml(item.class)}</strong></td>
+            <td class="col-num">${escapeHtml(formatNumber(item.precision, 4))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(item.recall, 4))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(item.f1_score, 4))}</td>
+            <td class="col-num">${escapeHtml(item.support)}</td>
           </tr>
         `
       )
@@ -186,29 +197,29 @@
 
     const weighted = report.weighted_avg || {};
     return `
-      <div class="app-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-hairline">
-          <h2 class="display-heading text-base text-ink">Classification Report (Split 80%:20%)</h2>
+      <div class="app-card app-card--clipped">
+        <div class="card-head">
+          <h2 class="display-heading card-title--sm">Classification Report (Split 80%:20%)</h2>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-linen text-[13px] text-muted">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
               <tr>
-                <th scope="col" class="px-5 py-3 font-medium">Kategori Diet</th>
-                <th scope="col" class="px-5 py-3 text-right font-medium">Precision</th>
-                <th scope="col" class="px-5 py-3 text-right font-medium">Recall</th>
-                <th scope="col" class="px-5 py-3 text-right font-medium">F1-Score</th>
-                <th scope="col" class="px-5 py-3 text-right font-medium">Support</th>
+                <th scope="col">Kategori Diet</th>
+                <th scope="col" class="col-num">Precision</th>
+                <th scope="col" class="col-num">Recall</th>
+                <th scope="col" class="col-num">F1-Score</th>
+                <th scope="col" class="col-num">Support</th>
               </tr>
             </thead>
             <tbody>
               ${rows}
-              <tr class="border-t border-hairline bg-linen font-medium">
-                <td class="px-5 py-3 text-[13px] text-ink">Weighted Avg</td>
-                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.precision, 4))}</td>
-                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.recall, 4))}</td>
-                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(weighted.f1_score, 4))}</td>
-                <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(weighted.support)}</td>
+              <tr class="is-summary">
+                <td>Weighted Avg</td>
+                <td class="col-num">${escapeHtml(formatNumber(weighted.precision, 4))}</td>
+                <td class="col-num">${escapeHtml(formatNumber(weighted.recall, 4))}</td>
+                <td class="col-num">${escapeHtml(formatNumber(weighted.f1_score, 4))}</td>
+                <td class="col-num">${escapeHtml(weighted.support)}</td>
               </tr>
             </tbody>
           </table>
@@ -222,8 +233,6 @@
       {
         label: 'R² Score (Split 80%:20%)',
         value: formatNumber(lr.best_metrics?.r2_score, 4),
-        rollValue: Number(lr.best_metrics?.r2_score),
-        rollDigits: 4,
         subtext: `Total ${ds.calories_rows ?? lr.total_rows ?? '-'} sampel latihan`,
       },
       {
@@ -244,12 +253,12 @@
     const lrScenarios = (lr.scenarios || [])
       .map(
         (s) => `
-          <tr class="border-t border-hairline ${s.Skenario === lr.exported_scenario ? 'bg-harbour-50 font-medium' : ''}">
-            <td class="px-4 py-3 text-[13px] text-ink whitespace-nowrap">${escapeHtml(s.Skenario)}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.R2_Score, 4))}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.MAE, 2))}&nbsp;kkal</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.RMSE, 2))}&nbsp;kkal</td>
+          <tr class="${s.Skenario === lr.exported_scenario ? 'is-highlight' : ''}">
+            <td class="col-nowrap">${escapeHtml(s.Skenario)}</td>
+            <td class="col-num">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
+            <td class="col-num">${escapeHtml(formatNumber(s.R2_Score, 4))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(s.MAE, 2))}&nbsp;kkal</td>
+            <td class="col-num">${escapeHtml(formatNumber(s.RMSE, 2))}&nbsp;kkal</td>
           </tr>
         `
       )
@@ -258,10 +267,10 @@
     const lrCoefs = (lr.coefficients || [])
       .map(
         (c) => `
-          <tr class="border-t border-hairline">
-            <td class="px-5 py-2.5 text-[13px] font-mono text-ink">${escapeHtml(c.feature)}</td>
-            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums font-medium ${c.coefficient_std >= 0 ? 'text-positive-700' : 'text-negative-700'}">${escapeHtml(formatNumber(c.coefficient_std, 4))}</td>
-            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(c.pearson_r, 4))}</td>
+          <tr>
+            <td>${escapeHtml(c.feature)}</td>
+            <td class="col-num ${c.coefficient_std >= 0 ? 'val-pos' : 'val-neg'}">${escapeHtml(formatNumber(c.coefficient_std, 4))}</td>
+            <td class="col-num">${escapeHtml(formatNumber(c.pearson_r, 4))}</td>
           </tr>
         `
       )
@@ -269,21 +278,21 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div class="xl:col-span-6 space-y-6">
-          <div class="app-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-hairline">
-              <h2 class="display-heading text-base text-ink">Perbandingan 3 Skenario Split (StandardScaler Tanpa Leakage)</h2>
+      <div class="grid-eval-2col">
+        <div class="section-stack">
+          <div class="app-card app-card--clipped">
+            <div class="card-head">
+              <h2 class="display-heading card-title--sm">Perbandingan 3 Skenario Split (StandardScaler Tanpa Leakage)</h2>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-linen text-[13px] text-muted">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
                   <tr>
-                    <th scope="col" class="px-4 py-3 font-medium whitespace-nowrap">Skenario</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Train / Test</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">R² Score</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">MAE</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">RMSE</th>
+                    <th scope="col">Skenario</th>
+                    <th scope="col" class="col-num">Train / Test</th>
+                    <th scope="col" class="col-num">R² Score</th>
+                    <th scope="col" class="col-num">MAE</th>
+                    <th scope="col" class="col-num">RMSE</th>
                   </tr>
                 </thead>
                 <tbody>${lrScenarios}</tbody>
@@ -291,17 +300,17 @@
             </div>
           </div>
 
-          <div class="app-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-hairline">
-              <h2 class="display-heading text-base text-ink">Koefisien Model &amp; Korelasi Pearson terhadap Calories</h2>
+          <div class="app-card app-card--clipped">
+            <div class="card-head">
+              <h2 class="display-heading card-title--sm">Koefisien Model &amp; Korelasi Pearson terhadap Calories</h2>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-linen text-[13px] text-muted">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
                   <tr>
-                    <th scope="col" class="px-5 py-3 font-medium">Fitur</th>
-                    <th scope="col" class="px-5 py-3 text-right font-medium">Koefisien (Scaled)</th>
-                    <th scope="col" class="px-5 py-3 text-right font-medium">Korelasi Pearson (r)</th>
+                    <th scope="col">Fitur</th>
+                    <th scope="col" class="col-num">Koefisien (Scaled)</th>
+                    <th scope="col" class="col-num">Korelasi Pearson (r)</th>
                   </tr>
                 </thead>
                 <tbody>${lrCoefs}</tbody>
@@ -310,7 +319,7 @@
           </div>
         </div>
 
-        <div class="xl:col-span-6">
+        <div>
           ${renderChartCard(
             'Actual vs Predicted Calories (Split 80%:20%)',
             'Sebaran prediksi terhadap garis ideal y = x pada data uji.',
@@ -327,9 +336,6 @@
       {
         label: 'Akurasi Terbaik (80%:20%)',
         value: `${formatNumber((knn.accuracy_80_20 || 0) * 100, 2)}%`,
-        rollValue: Number((knn.accuracy_80_20 || 0) * 100),
-        rollDigits: 2,
-        rollSuffix: '%',
         subtext: `${ds.recipes_rows ?? '-'} sampel resep Food.com`,
       },
       {
@@ -353,11 +359,11 @@
     const knnScenariosHtml = (knn.scenarios || [])
       .map(
         (s) => `
-          <tr class="border-t border-hairline ${s.Skenario === knn.exported_scenario ? 'bg-harbour-50 font-medium' : ''}">
-            <td class="px-4 py-3 text-[13px] text-ink whitespace-nowrap">${escapeHtml(s.Skenario)}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">K&nbsp;=&nbsp;${escapeHtml(s.best_k)}</td>
-            <td class="px-4 py-3 text-right font-mono text-[13px] tabular-nums whitespace-nowrap">${escapeHtml(formatNumber(s.best_accuracy * 100, 2))}%</td>
+          <tr class="${s.Skenario === knn.exported_scenario ? 'is-highlight' : ''}">
+            <td class="col-nowrap">${escapeHtml(s.Skenario)}</td>
+            <td class="col-num">${escapeHtml(s.train_size)} / ${escapeHtml(s.test_size)}</td>
+            <td class="col-num">K&nbsp;=&nbsp;${escapeHtml(s.best_k)}</td>
+            <td class="col-num">${escapeHtml(formatNumber(s.best_accuracy * 100, 2))}%</td>
           </tr>
         `
       )
@@ -366,11 +372,11 @@
     const kRowsHtml = (knn.k_tuning_table || [])
       .map(
         (row) => `
-          <tr class="border-t border-hairline ${row.K === knn.best_k ? 'bg-harbour-50 font-medium' : ''}">
-            <td class="px-5 py-2.5 font-mono text-[13px] text-ink">K = ${escapeHtml(row.K)}</td>
-            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['80%:20%'] * 100, 2))}%</td>
-            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['70%:30%'] * 100, 2))}%</td>
-            <td class="px-5 py-2.5 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row['60%:40%'] * 100, 2))}%</td>
+          <tr class="${row.K === knn.best_k ? 'is-highlight' : ''}">
+            <td class="font-mono-num col-nowrap">K = ${escapeHtml(row.K)}</td>
+            <td class="col-num">${escapeHtml(formatNumber(row['80%:20%'] * 100, 2))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber(row['70%:30%'] * 100, 2))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber(row['60%:40%'] * 100, 2))}%</td>
           </tr>
         `
       )
@@ -378,7 +384,7 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="grid-eval-2col">
         ${renderChartCard(
           'Kurva Tuning Nilai K (K = 1 s.d. 20)',
           'Perbandingan akurasi tiga skenario split pada variasi jumlah tetangga.',
@@ -393,20 +399,20 @@
         )}
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div class="xl:col-span-6 space-y-6">
-          <div class="app-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-hairline">
-              <h2 class="display-heading text-base text-ink">Ringkasan 3 Skenario Split KNN</h2>
+      <div class="grid-eval-2col">
+        <div class="section-stack">
+          <div class="app-card app-card--clipped">
+            <div class="card-head">
+              <h2 class="display-heading card-title--sm">Ringkasan 3 Skenario Split KNN</h2>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead class="bg-linen text-[13px] text-muted">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
                   <tr>
-                    <th scope="col" class="px-4 py-3 font-medium whitespace-nowrap">Skenario</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Train / Test</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">K Terbaik</th>
-                    <th scope="col" class="px-4 py-3 text-right font-medium whitespace-nowrap">Akurasi Tertinggi</th>
+                    <th scope="col">Skenario</th>
+                    <th scope="col" class="col-num">Train / Test</th>
+                    <th scope="col" class="col-num">K Terbaik</th>
+                    <th scope="col" class="col-num">Akurasi Tertinggi</th>
                   </tr>
                 </thead>
                 <tbody>${knnScenariosHtml}</tbody>
@@ -416,18 +422,18 @@
           ${renderClassificationReportTable(knn.classification_report)}
         </div>
 
-        <div class="xl:col-span-6 app-card overflow-hidden">
-          <div class="px-6 py-4 border-b border-hairline">
-            <h2 class="display-heading text-base text-ink">Tabel Akurasi K = 1 s.d. 20</h2>
+        <div class="app-card app-card--clipped">
+          <div class="card-head">
+            <h2 class="display-heading card-title--sm">Tabel Akurasi K = 1 s.d. 20</h2>
           </div>
-          <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-linen sticky top-0 text-[13px] text-muted">
+          <div class="table-scroll table-scroll--tall" tabindex="0" role="region" aria-label="Tabel Akurasi K = 1 sampai 20">
+            <table class="data-table data-table--sticky">
+              <thead>
                 <tr>
-                  <th scope="col" class="px-5 py-3 font-medium">Nilai K</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">80%:20%</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">70%:30%</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">60%:40%</th>
+                  <th scope="col">Nilai K</th>
+                  <th scope="col" class="col-num">80%:20%</th>
+                  <th scope="col" class="col-num">70%:30%</th>
+                  <th scope="col" class="col-num">60%:40%</th>
                 </tr>
               </thead>
               <tbody>${kRowsHtml}</tbody>
@@ -443,9 +449,6 @@
       {
         label: `Akurasi (${nb.best_variant || 'Naive Bayes'})`,
         value: `${formatNumber((nb.best_metrics?.accuracy || 0) * 100, 2)}%`,
-        rollValue: Number((nb.best_metrics?.accuracy || 0) * 100),
-        rollDigits: 2,
-        rollSuffix: '%',
         subtext: `Split ekspor: ${nb.exported_scenario || '80%:20%'}`,
       },
       {
@@ -469,13 +472,13 @@
     const nbCompRows = (nb.comparison_table || [])
       .map(
         (row) => `
-          <tr class="border-t border-hairline ${row.Skenario === nb.exported_scenario && row['Varian NB'] === nb.best_variant ? 'bg-harbour-50 font-medium' : ''}">
-            <td class="px-5 py-3 text-[13px] text-ink">${escapeHtml(row.Skenario)}</td>
-            <td class="px-5 py-3 text-[13px] font-mono text-ink">${escapeHtml(row['Varian NB'])}</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber(row.Akurasi * 100, 2))}%</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.Precision || 0) * 100, 2))}%</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.Recall || 0) * 100, 2))}%</td>
-            <td class="px-5 py-3 text-right font-mono text-[13px] tabular-nums">${escapeHtml(formatNumber((row.F1_Score || 0) * 100, 2))}%</td>
+          <tr class="${row.Skenario === nb.exported_scenario && row['Varian NB'] === nb.best_variant ? 'is-highlight' : ''}">
+            <td class="col-nowrap">${escapeHtml(row.Skenario)}</td>
+            <td class="col-nowrap">${escapeHtml(row['Varian NB'])}</td>
+            <td class="col-num">${escapeHtml(formatNumber(row.Akurasi * 100, 2))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber((row.Precision || 0) * 100, 2))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber((row.Recall || 0) * 100, 2))}%</td>
+            <td class="col-num">${escapeHtml(formatNumber((row.F1_Score || 0) * 100, 2))}%</td>
           </tr>
         `
       )
@@ -483,7 +486,7 @@
 
     return `
       ${strip}
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="grid-eval-2col">
         ${renderChartCard(
           'Perbandingan 3 Varian Naive Bayes (3 Skenario)',
           'Akurasi MultinomialNB, ComplementNB, dan BernoulliNB pada 80:20, 70:30, dan 60:40.',
@@ -498,28 +501,28 @@
         )}
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div class="xl:col-span-7 app-card overflow-hidden">
-          <div class="px-6 py-4 border-b border-hairline">
-            <h2 class="display-heading text-base text-ink">Eksperimen 3 Skenario Split x 3 Varian Naive Bayes</h2>
+      <div class="grid-eval-weighted">
+        <div class="app-card app-card--clipped">
+          <div class="card-head">
+            <h2 class="display-heading card-title--sm">Eksperimen 3 Skenario Split x 3 Varian Naive Bayes</h2>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead class="bg-linen text-[13px] text-muted">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <th scope="col" class="px-5 py-3 font-medium">Skenario</th>
-                  <th scope="col" class="px-5 py-3 font-medium">Varian NB</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">Akurasi</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">Precision</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">Recall</th>
-                  <th scope="col" class="px-5 py-3 text-right font-medium">F1-Score</th>
+                  <th scope="col">Skenario</th>
+                  <th scope="col">Varian NB</th>
+                  <th scope="col" class="col-num">Akurasi</th>
+                  <th scope="col" class="col-num">Precision</th>
+                  <th scope="col" class="col-num">Recall</th>
+                  <th scope="col" class="col-num">F1-Score</th>
                 </tr>
               </thead>
               <tbody>${nbCompRows}</tbody>
             </table>
           </div>
         </div>
-        <div class="xl:col-span-5">
+        <div>
           ${renderClassificationReportTable(nb.classification_report)}
         </div>
       </div>
@@ -527,11 +530,12 @@
   }
 
   window.FitnessEvalRenderer = {
-    mountArchitectureDiagram,
-    renderAllPanes(metrics, evalImages) {
+    renderPipelineOverview,
+    syncPipelineActiveState,
+    renderAllPanes(metrics, evalImages, activeTab = 'lr') {
       const cacheBust = encodeURIComponent(metrics.generated_at || Date.now());
       const ds = metrics.dataset_summary || {};
-      mountArchitectureDiagram(metrics);
+      renderPipelineOverview(metrics, activeTab);
       document.getElementById('eval-pane-lr').innerHTML = renderLinearRegressionPane(
         metrics.linear_regression || {},
         ds,
